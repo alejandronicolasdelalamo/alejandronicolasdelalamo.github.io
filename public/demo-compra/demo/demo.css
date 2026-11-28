@@ -1,0 +1,28 @@
+/* Estilos de la demo pública: barra, índice y rótulos de lo simulado */
+.demo-barra {
+  display: flex; flex-shrink: 0; align-items: stretch; gap: 8px; padding: 6px 8px;
+  background: var(--superficie); border-bottom: 2px solid var(--borde-control);
+}
+.demo-barra strong { align-self: center; padding: 2px 8px; border-radius: 8px; background: var(--acento); color: var(--sobre-acento); }
+.demo-barra .boton { flex: 1; min-width: 0; padding-inline: 6px; font-size: 1rem; line-height: 1.15; }
+/* En modo compra no hay cabecera: la barra es lo primero */
+.en-compra .demo-barra { padding-top: calc(env(safe-area-inset-top) + 6px); }
+/* Con poca altura la barra ocupa lo mínimo */
+@media (max-height: 500px) { .demo-barra { padding-block: 2px; } }
+
+.demo-notificacion {
+  flex-shrink: 0; max-height: 30dvh; overflow-y: auto; margin: 6px 8px 0; padding: 8px 12px;
+  border: 3px solid var(--acento); border-radius: 14px; background: #10241A; color: #FFFFFF;
+}
+
+.demo-rotulo {
+  margin-top: 8px; padding: 6px 10px; border: 2px dashed var(--borde-control); border-radius: 10px;
+  font-size: 1rem; font-weight: 800;
+}
+.demo-columna { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.demo-lista { list-style: none; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.demo-entrada { width: 100%; flex-direction: column; align-items: flex-start; gap: 0; text-align: left; }
+.demo-entrada .meta { font-size: 1rem; font-weight: 400; }
+
+/* La app de verdad no tiene estos avisos de mentira: en la demo se ven los de la familia */
+.apartado:has(> #avisos) { display: none !important; }

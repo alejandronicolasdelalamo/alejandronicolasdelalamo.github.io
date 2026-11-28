@@ -1,0 +1,508 @@
+/* Cocina visual de la pestaña Casa */
+
+/* ---------- Materiales (claro). La luz entra siempre por arriba a la izquierda ---------- */
+:root {
+  /* Una sola familia de radios: piezas pequeñas y piezas grandes */
+  --radio-1: 4px; --radio-2: 8px;
+  --pared-luz: #F1EFEB; --pared: #E7E4DE; --pared-sombra: #DAD6CE;
+  --suelo: #CBC2B4; --suelo-lejos: #BBB1A2; --horizonte: #9F9586;
+  --sombra: rgba(58, 45, 30, .28);
+  --roble: #CDAF89; --roble-luz: #E0C7A6; --roble-sombra: #AC8B66; --roble-junta: #6F563C;
+  --veta: rgba(122, 84, 46, .11); --veta-luz: rgba(255, 242, 220, .16);
+  --metal-luz: #F1F3F4; --metal: #A7ACB0; --metal-sombra: #686D72;
+  --inox-luz: #E8EAEB; --inox: #D4D7D9; --inox-sombra: #BCC0C3; --inox-junta: #8D9296;
+  --zocalo: #4B4640;
+  --despensa-fondo: #E8D8C0;
+  --frio-fondo: #F5F7F8; --frio-pared: #E3E9EC; --frio-borde: #B4C3C9; --frio-brillo: rgba(255, 255, 255, .9);
+  --cristal: rgba(150, 195, 208, .3); --cristal-luz: rgba(255, 255, 255, .95); --cristal-canto: #A3BFC8;
+  --frente-cristal: rgba(214, 232, 238, .42);
+  --hielo-fondo: #EAF1F5; --escarcha: rgba(255, 255, 255, .85);
+  --lacado-luz: #F4F2EE; --lacado: #E4E1DB; --lacado-junta: #A39E95;
+  --piedra: #B3ADA3; --bano-fondo: #ECEBE7;
+  --placa: #FCFBF9; --placa-borde: rgba(45, 35, 25, .2);
+  --tinta: #26221D; --tinta-suave: #504A43;
+  --etiqueta: rgba(255, 253, 249, .9);
+  --rojo-fondo: #F6E1DE; --rojo-tinta: #8A1D16;
+  --naranja-fondo: #F5E6D2; --naranja-tinta: #743E06;
+  --ambar-fondo: #F2EBCB; --ambar-tinta: #574604;
+  --carro-fondo: #DFEDE4; --carro-tinta: #12503A;
+  --hueco-trazo: #5A4C3C;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pared-luz: #34312C; --pared: #2A2824; --pared-sombra: #22201D;
+    --suelo: #1F1C19; --suelo-lejos: #171513; --horizonte: #0C0B0A;
+    --sombra: rgba(0, 0, 0, .5);
+    --roble: #6F573F; --roble-luz: #8A6F53; --roble-sombra: #55412E; --roble-junta: #24190F;
+    --veta: rgba(30, 17, 6, .2); --veta-luz: rgba(255, 232, 200, .06);
+    --metal-luz: #CBD0D3; --metal: #868C91; --metal-sombra: #3E4246;
+    --inox-luz: #585C60; --inox: #4A4E52; --inox-sombra: #3B3F42; --inox-junta: #1A1C1E;
+    --zocalo: #100E0C;
+    --despensa-fondo: #2E261D;
+    --frio-fondo: #1B2327; --frio-pared: #252F34; --frio-borde: #465961; --frio-brillo: rgba(200, 232, 245, .13);
+    --cristal: rgba(150, 195, 210, .2); --cristal-luz: rgba(205, 232, 242, .6); --cristal-canto: #3F5A64;
+    --frente-cristal: rgba(150, 190, 205, .16);
+    --hielo-fondo: #1A252B; --escarcha: rgba(205, 232, 245, .09);
+    --lacado-luz: #55524D; --lacado: #46433F; --lacado-junta: #1C1B19;
+    --piedra: #6E6961; --bano-fondo: #272624;
+    --placa: #1F1D1A; --placa-borde: rgba(255, 255, 255, .2);
+    --tinta: #F2EEE8; --tinta-suave: #D0CAC1;
+    --etiqueta: rgba(22, 20, 18, .82);
+    --rojo-fondo: #4A231F; --rojo-tinta: #FFD0CA;
+    --naranja-fondo: #46301A; --naranja-tinta: #FFDAB0;
+    --ambar-fondo: #3D3516; --ambar-tinta: #F4E29B;
+    --carro-fondo: #1C3A2C; --carro-tinta: #BFEBD1;
+    --hueco-trazo: #D8CCBB;
+  }
+}
+:root[data-theme="dark"] {
+  --pared-luz: #34312C; --pared: #2A2824; --pared-sombra: #22201D;
+  --suelo: #1F1C19; --suelo-lejos: #171513; --horizonte: #0C0B0A;
+  --sombra: rgba(0, 0, 0, .5);
+  --roble: #6F573F; --roble-luz: #8A6F53; --roble-sombra: #55412E; --roble-junta: #24190F;
+  --veta: rgba(30, 17, 6, .2); --veta-luz: rgba(255, 232, 200, .06);
+  --metal-luz: #CBD0D3; --metal: #868C91; --metal-sombra: #3E4246;
+  --inox-luz: #585C60; --inox: #4A4E52; --inox-sombra: #3B3F42; --inox-junta: #1A1C1E;
+  --zocalo: #100E0C;
+  --despensa-fondo: #2E261D;
+  --frio-fondo: #1B2327; --frio-pared: #252F34; --frio-borde: #465961; --frio-brillo: rgba(200, 232, 245, .13);
+  --cristal: rgba(150, 195, 210, .2); --cristal-luz: rgba(205, 232, 242, .6); --cristal-canto: #3F5A64;
+  --frente-cristal: rgba(150, 190, 205, .16);
+  --hielo-fondo: #1A252B; --escarcha: rgba(205, 232, 245, .09);
+  --lacado-luz: #55524D; --lacado: #46433F; --lacado-junta: #1C1B19;
+  --piedra: #6E6961; --bano-fondo: #272624;
+  --placa: #1F1D1A; --placa-borde: rgba(255, 255, 255, .2);
+  --tinta: #F2EEE8; --tinta-suave: #D0CAC1;
+  --etiqueta: rgba(22, 20, 18, .82);
+  --rojo-fondo: #4A231F; --rojo-tinta: #FFD0CA;
+  --naranja-fondo: #46301A; --naranja-tinta: #FFDAB0;
+  --ambar-fondo: #3D3516; --ambar-tinta: #F4E29B;
+  --carro-fondo: #1C3A2C; --carro-tinta: #BFEBD1;
+  --hueco-trazo: #D8CCBB;
+}
+
+/* Colores de estado contenidos dentro de la cocina */
+.cocina .etiqueta { border: 0; border-radius: var(--radio-1); font-weight: 600; }
+.cocina .cad-caducado { background: var(--rojo-fondo); color: var(--rojo-tinta); }
+.cocina .cad-gastar, .cocina .estado-acabado { background: var(--naranja-fondo); color: var(--naranja-tinta); }
+.cocina .cad-pronto, .cocina .estado-poco { background: var(--ambar-fondo); color: var(--ambar-tinta); }
+.cocina .etiqueta-carro { background: var(--carro-fondo); color: var(--carro-tinta); }
+
+/* Roble claro mate: vetas irregulares repartidas a lo ancho de cada pieza */
+.hoja, .frente-almacen, .frente-almacen .cornisa, .mueble-almacen .cornisa, .mueble-almacen .armazon, .mueble-almacen .puerta-dorso {
+  background-color: var(--roble);
+  background-image:
+    linear-gradient(112deg, var(--veta-luz), transparent 48%, var(--veta)),
+    linear-gradient(90.6deg, transparent 0 7%, var(--veta) 9%, transparent 12% 23%, var(--veta-luz) 31%, transparent 38% 44%, var(--veta) 45%, transparent 46% 62%, var(--veta) 69%, transparent 74% 88%, var(--veta) 89%, transparent 91%),
+    linear-gradient(89.3deg, transparent 0 16%, var(--veta) 17%, transparent 18% 34%, var(--veta) 39%, transparent 43% 53%, var(--veta-luz) 58%, transparent 63% 78%, var(--veta) 79%, transparent 80%);
+}
+
+/* Inox cepillado con un reflejo vertical suave */
+.frente-frio, .puerta-frio .puerta-cara, .mueble-frigo .armazon {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px, rgba(0, 0, 0, .018) 3px 4px, transparent 4px 7px),
+    linear-gradient(90deg, var(--inox) 0, var(--inox-luz) 20%, var(--inox) 46%, var(--inox) 70%, var(--inox-sombra));
+}
+
+/* ---------- Controles de la vista ---------- */
+.vistas-casa { display: flex; gap: 8px; margin-bottom: 8px; }
+.vistas-casa .ficha { flex: 1; justify-content: center; }
+#gastar-primero { margin-bottom: 8px; }
+.barra-gastar {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; white-space: nowrap;
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-control); border-left: 6px solid var(--naranja);
+  border-radius: var(--radio-2); font-size: max(18px, .95rem); font-weight: 700;
+}
+.barra-gastar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.barra-gastar[aria-expanded="true"] .flecha { transform: rotate(180deg); }
+.casa-buscar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0; }
+/* Hueco de más para que la puerta del congelador pueda subir hasta la barra */
+.cocina[data-abierto="frigo"] ~ .casa-buscar { margin-bottom: 12rem; }
+.casa-resultados { list-style: none; display: grid; gap: 6px; }
+.resultado { justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: 0 4px; overflow-wrap: anywhere; font-weight: 600; }
+
+/* Sale hasta los bordes y recorta lo que las puertas sacan al girar */
+.cocina { --lado: 12px; --lado-nevera: 20px; margin: 0 -12px; overflow: clip; }
+
+/* ---------- Escena cerrada ---------- */
+/* El alto lo calcula cocina.js según el hueco libre; la cocina se estira y el baño ocupa lo justo */
+.escena { display: flex; flex-direction: column; gap: 6px; min-height: var(--alto-escena, 0); }
+/* Cada estancia es una fotografía independiente */
+.estancia {
+  position: relative; isolation: isolate; border-radius: var(--radio-2);
+  background: linear-gradient(135deg, var(--pared-luz), var(--pared) 45%, var(--pared-sombra));
+}
+/* Suelo liso: una sola línea de horizonte */
+.estancia::before {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 28px;
+  border-top: 1px solid var(--horizonte); border-radius: 0 0 var(--radio-2) var(--radio-2);
+  background: linear-gradient(180deg, var(--suelo-lejos), var(--suelo));
+}
+.estancia-cocina { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 14px 18px; }
+.estancia-bano { padding: 10px 40px 12px; }
+.frente { position: relative; text-align: center; }
+.frente span { display: block; }
+.frente:focus-visible { outline-offset: 3px; }
+
+/* Sombra proyectada sobre la pared y sombra de contacto, las dos hacia la derecha */
+.frente-almacen, .frente-frigo, .bano-armario { box-shadow: 10px 6px 16px -4px var(--sombra); }
+.frente-almacen, .frente-frigo, .frente-bano { position: relative; isolation: isolate; }
+.frente-almacen::after, .frente-frigo::after, .frente-bano::after {
+  content: ""; position: absolute; z-index: -1; left: -4px; right: -16px; bottom: -6px; height: 12px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .42), rgba(0, 0, 0, 0));
+}
+
+/* Placa pequeña: nombre, número y como mucho un aviso */
+.rotulo {
+  position: relative; z-index: 1; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 2px 6px;
+  width: fit-content; max-width: 100%; padding: 4px 8px; border: 1px solid var(--placa-borde); border-radius: var(--radio-2);
+  background: var(--placa); color: var(--tinta); text-align: center; line-height: 1.2; overflow-wrap: break-word;
+  font-size: max(18px, 1rem); box-shadow: 0 1px 2px rgba(0, 0, 0, .14);
+}
+.frente .rotulo { display: grid; }
+.rotulo-nombre { font-weight: 700; }
+.rotulo-cuenta { color: var(--tinta-suave); font-weight: 400; }
+.rotulo-avisos { grid-column: 1 / -1; display: flex; justify-content: center; }
+.rotulo .rotulo-avisos:empty { display: none; }
+.rotulo-avisos .etiqueta { width: fit-content; margin: 0 auto; padding: 0 6px; white-space: nowrap; }
+.cocina .coinciden { background: var(--primario); color: var(--sobre-primario); }
+
+/* Puertas lisas con tirador fino de metal */
+.hoja { position: relative; display: block; border-radius: 1px; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .3), inset -1px -1px 0 rgba(0, 0, 0, .12); }
+.tirador {
+  position: absolute; top: 40%; width: 4px; height: 22%; max-height: 96px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--metal-luz), var(--metal) 55%, var(--metal-sombra));
+  box-shadow: 3px 3px 3px rgba(0, 0, 0, .28);
+}
+.hoja-izq .tirador { right: 6px; }
+.hoja-der .tirador { left: 6px; }
+
+/* Despensa cerrada: tapa mínima, dos puertas y zócalo retranqueado */
+.frente-almacen { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; border-radius: var(--radio-1); }
+.frente-almacen .cornisa {
+  grid-area: 1 / 1; height: 7px; margin: 0 -2px; border-radius: var(--radio-1) var(--radio-1) 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 3px rgba(0, 0, 0, .22);
+}
+.frente-almacen .frente-puertas {
+  grid-area: 2 / 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 3px 3px 0; padding: 1px; background: var(--roble-junta);
+}
+.frente-almacen .rotulo { grid-area: 2 / 1; align-self: start; justify-self: center; margin: 34px 6px 0; }
+.frente-almacen .zocalo { grid-area: 3 / 1; height: 10px; margin: 0 6px; background: var(--zocalo); }
+
+/* Frigorífico combi: un cuerpo con la nevera arriba y el congelador (un 35 %) debajo */
+.frente-frigo {
+  display: flex; flex-direction: column; gap: 2px; padding: 1px 1px 0; border-radius: var(--radio-2) var(--radio-2) var(--radio-1) var(--radio-1);
+  background: var(--inox-junta);
+}
+.frente-frio {
+  display: flex; flex-direction: column; align-items: center; padding: 0 6px 0 18px; transform-origin: right center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset -3px 0 5px rgba(0, 0, 0, .08);
+}
+.frente-nevera { flex: 65 1 0; justify-content: flex-start; min-height: 170px; padding-top: 34px; border-radius: var(--radio-2) var(--radio-2) 1px 1px; }
+.frente-congelador { flex: 35 1 0; justify-content: center; min-height: 92px; padding-block: 8px; border-radius: 1px; }
+.asa-puerta {
+  position: absolute; left: 8px; width: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--metal-luz), var(--metal) 55%, var(--metal-sombra));
+  box-shadow: 4px 3px 4px rgba(0, 0, 0, .24);
+}
+.frente-nevera .asa-puerta { bottom: 7%; height: 36%; }
+.frente-congelador .asa-puerta { top: 13%; height: 56%; }
+.frente-frigo .zocalo { display: block; height: 10px; margin: 0 4px; background: var(--zocalo); }
+
+/* Baño y limpieza: mueble bajo liso, con la placa en la pared */
+.frente-bano { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.encimera, .mueble-bano .cornisa {
+  display: block; border-radius: var(--radio-1) var(--radio-1) 1px 1px;
+  background: linear-gradient(180deg, var(--lacado-luz) 0 2px, var(--piedra) 2px);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, .22);
+}
+.frente-bano .rotulo { grid-area: 1 / 1; justify-self: center; margin-bottom: 10px; }
+.frente-bano .encimera { grid-area: 2 / 1; position: relative; z-index: 1; height: 9px; margin: 0 -4px; }
+.bano-armario { grid-area: 3 / 1; display: grid !important; grid-template-columns: 1fr 1fr; gap: 1px; height: 54px; padding: 2px 1px 1px; background: var(--lacado-junta); }
+.bano-armario .hoja, .mueble-bano .hoja { background: linear-gradient(112deg, var(--lacado-luz), var(--lacado) 70%); }
+.bano-armario .tirador, .mueble-bano .hoja .tirador { top: 22%; height: 56%; }
+.frente-bano .zocalo { grid-area: 4 / 1; height: 8px; margin: 0 8px; background: var(--zocalo); }
+
+/* En el ordenador la puerta se entreabre al pasar por encima */
+.frente .hoja, .frente-frio { transition: transform .25s ease; }
+@media (hover: hover) {
+  .frente:hover .hoja-izq { transform-origin: left center; transform: perspective(600px) rotateY(-6deg); }
+  .frente:hover .hoja-der { transform-origin: right center; transform: perspective(600px) rotateY(6deg); }
+  .frente-frio:hover { transform: perspective(900px) rotateY(4deg); }
+}
+
+/* ---------- Barra de muebles ---------- */
+.cocina-barra {
+  position: sticky; top: -12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 8px;
+  background: var(--fondo); border-bottom: 1px solid var(--linea);
+}
+.barra-volver { min-height: 48px; display: flex; align-items: center; gap: 0; padding: 0 8px 0 2px; border: 1px solid var(--borde-control); border-radius: var(--radio-2); background: var(--superficie); font-weight: 700; }
+.barra-muebles { flex: 1 1 12.5rem; display: flex; gap: 1px; padding: 1px; border-radius: var(--radio-2); background: var(--superficie); border: 1px solid var(--borde-control); }
+.barra-mueble { flex: 1 1 auto; min-width: 48px; min-height: 48px; padding: 0 2px; border-radius: var(--radio-1); font-weight: 600; }
+.barra-mueble[aria-current] { background: var(--primario); color: var(--sobre-primario); font-weight: 700; }
+
+/* ---------- Muebles abiertos ---------- */
+.mueble {
+  position: relative; padding: 4px var(--lado) 18px; animation: entrar-mueble .22s cubic-bezier(.2, .8, .2, 1);
+  background:
+    linear-gradient(0deg, var(--suelo) 0, var(--suelo-lejos) 26px, var(--horizonte) 26px 27px, transparent 27px),
+    linear-gradient(135deg, var(--pared-luz), var(--pared) 40%, var(--pared-sombra));
+}
+@keyframes entrar-mueble { from { opacity: 0; transform: scale(.96); } }
+.mueble-titulo { padding: 2px 4px 6px; color: var(--tinta); font-size: max(18px, 1rem); font-weight: 700; text-align: center; }
+.armazon { position: relative; }
+.hueco { position: relative; }
+.interior { position: relative; isolation: isolate; }
+/* Luz interior: se enciende al abrir */
+.interior::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.puertas-abiertas .interior::before, .compartimento.abierto .interior::before {
+  opacity: 1; transition: opacity .3s ease .15s;
+}
+
+/* Puertas que giran: la perspectiva va en su padre directo */
+.mueble-almacen .armazon, .mueble-bano .armazon, .frio-cuerpo { perspective: 1200px; perspective-origin: 50% 220px; }
+.puerta {
+  position: absolute; top: 0; bottom: 0; z-index: 2; display: block; pointer-events: none;
+  -webkit-transform-style: preserve-3d; transform-style: preserve-3d;
+  transform: rotateY(0deg); transition: transform .38s cubic-bezier(.4, 0, .7, .2), visibility 0s;
+}
+.puerta-cara, .puerta-dorso {
+  position: absolute; inset: 0; display: block; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  transition: opacity .05s;
+}
+.puerta-dorso { transform: rotateY(180deg); box-shadow: inset 0 0 18px rgba(0, 0, 0, .18); }
+.puerta-cara .hoja { position: absolute; inset: 0; }
+.puerta-izq { left: 0; width: 50%; transform-origin: left center; }
+.puerta-der { right: 0; width: 50%; transform-origin: right center; }
+.puertas-abiertas .puerta-izq { transform: rotateY(-105deg); }
+.puertas-abiertas .puerta-der, .compartimento.abierto .puerta-frio { transform: rotateY(105deg); }
+.puertas-abiertas .puerta, .compartimento.abierto .puerta-frio {
+  visibility: hidden; pointer-events: none;
+  transition: transform .56s cubic-bezier(.3, 1.15, .4, 1), visibility 0s .6s;
+}
+/* Al final del giro la hoja se funde con el canto que queda a la vista */
+.puertas-abiertas .puerta > span, .compartimento.abierto .puerta-frio > span { opacity: 0; transition: opacity .16s ease .42s; }
+
+/* La hoja ya abierta, vista casi de canto en el margen: no tapa ningún producto */
+.canto-abierto { position: absolute; top: -6px; bottom: -6px; display: block; width: calc(var(--lado) - 5px); opacity: 0; pointer-events: none; transition: opacity .1s; }
+.puertas-abiertas .canto-abierto, .compartimento.abierto .canto-frio { opacity: 1; transition: opacity .2s ease .38s; }
+.canto-izq { right: 100%; clip-path: polygon(0 0, 100% 6px, 100% calc(100% - 6px), 0 100%); }
+.canto-der { left: 100%; clip-path: polygon(0 6px, 100% 0, 100% 100%, 0 calc(100% - 6px)); }
+
+/* Despensa abierta */
+.mueble-almacen .cornisa {
+  display: block; position: relative; z-index: 3; height: 8px; margin: 0 -2px; border-radius: var(--radio-1) var(--radio-1) 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 4px rgba(0, 0, 0, .28);
+}
+.mueble-almacen .armazon { padding: 0 4px 4px; box-shadow: 10px 8px 18px -4px var(--sombra); }
+.mueble-almacen .interior {
+  min-height: 330px; padding-bottom: 6px;
+  background:
+    linear-gradient(90.4deg, transparent 0 12%, var(--veta) 15%, transparent 19% 41%, var(--veta-luz) 49%, transparent 55% 70%, var(--veta) 72%, transparent 74% 91%, var(--veta) 93%, transparent 95%),
+    linear-gradient(160deg, var(--veta-luz), transparent 50%, var(--veta)),
+    var(--despensa-fondo);
+  box-shadow: inset 10px 12px 16px -10px rgba(40, 26, 12, .5), inset -4px 0 8px -5px rgba(40, 26, 12, .35);
+}
+.mueble-almacen .interior::before { background: radial-gradient(130% 340px at 30% 0, var(--veta-luz), transparent 75%); }
+.mueble-almacen .zocalo, .mueble-bano .zocalo, .mueble-frigo > .zocalo {
+  display: block; height: 10px; margin: 0 8px; background: var(--zocalo); box-shadow: 6px 4px 8px -2px var(--sombra);
+}
+.mueble-almacen .canto-abierto { background: linear-gradient(90deg, var(--roble-luz), var(--roble) 40%, var(--roble-sombra)); }
+
+/* Frigorífico abierto: título y botón de la nevera comparten fila */
+.mueble-frigo { padding-left: 6px; padding-right: var(--lado-nevera); }
+.mueble-frigo .armazon {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; padding: 4px 4px 2px; border-radius: var(--radio-2) var(--radio-2) var(--radio-1) var(--radio-1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 10px 8px 18px -4px var(--sombra);
+}
+.mueble-frigo .armazon > .mueble-titulo { flex: 1 1 6rem; padding: 2px 4px; text-align: left; }
+.compartimento { display: contents; }
+.mando { flex: 0 0 auto; display: flex; justify-content: center; margin: 0 auto 4px; }
+.mando-boton {
+  min-height: 48px; padding: 2px 12px; border: 1px solid var(--borde-control); border-radius: var(--radio-2);
+  background: var(--placa); color: var(--tinta); font-size: max(18px, 1rem); font-weight: 600;
+}
+.frio-cuerpo { position: relative; flex: 0 0 100%; margin-bottom: 4px; border: 2px solid var(--inox-junta); border-radius: var(--radio-2); }
+.frio-interior {
+  padding-top: 6px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--frio-pared), var(--frio-fondo) 20px, var(--frio-fondo) calc(100% - 20px), var(--frio-pared));
+  box-shadow: inset 8px 10px 14px -9px rgba(20, 45, 60, .4);
+}
+.frio-interior::before { background: radial-gradient(120% 320px at 40% 0, var(--frio-brillo), transparent 72%); }
+/* La luz fría del techo */
+.frio-interior::after {
+  content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 var(--radio-1) var(--radio-1);
+  background: var(--cristal-luz); box-shadow: 0 3px 12px 2px var(--frio-brillo);
+}
+/* Escarcha muy sutil en las esquinas del congelador */
+.compartimento-congelador .frio-interior {
+  min-height: 150px;
+  background:
+    radial-gradient(70px 28px at 4% 0, var(--escarcha), transparent),
+    radial-gradient(90px 20px at 72% 0, var(--escarcha), transparent),
+    radial-gradient(26px 70px at 100% 40%, var(--escarcha), transparent),
+    radial-gradient(60px 26px at 0 100%, var(--escarcha), transparent),
+    var(--hielo-fondo);
+}
+.compartimento.plegado .frio-interior { min-height: 0; overflow: hidden; visibility: hidden; }
+.compartimento-nevera.plegado .frio-interior { height: 164px; }
+.compartimento-congelador.plegado .frio-interior { height: 90px; }
+:root[data-letra="grande"] .compartimento-nevera.plegado .frio-interior { height: 180px; }
+:root[data-letra="grande"] .compartimento-congelador.plegado .frio-interior { height: 104px; }
+.puerta-frio { left: -2px; right: -2px; top: -2px; bottom: -2px; width: auto; transform-origin: right center; }
+.compartimento:not(.abierto) .puerta-frio { pointer-events: auto; cursor: pointer; }
+.puerta-frio .puerta-cara {
+  display: flex; justify-content: center; align-items: center; padding: 6px 8px 6px 28px; border: 1px solid var(--inox-junta);
+  border-radius: var(--radio-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+.puerta-frio .asa-puerta { left: 13px; top: 18%; bottom: 18%; width: 7px; }
+.puerta-frio .puerta-dorso { border-radius: var(--radio-2); background: var(--frio-pared); }
+/* Puerta abierta de canto: goma, interior blanco y canto de metal */
+.canto-frio {
+  left: calc(100% + 6px); width: calc(var(--lado-nevera) - 12px); clip-path: polygon(0 6px, 100% 0, 100% 100%, 0 calc(100% - 6px));
+  background: linear-gradient(90deg, var(--inox-junta) 0 2px, var(--frio-pared) 2px calc(100% - 4px), var(--metal-luz) calc(100% - 4px) calc(100% - 2px), var(--metal) calc(100% - 2px));
+}
+
+/* Baño y limpieza abierto */
+.mueble-bano .cornisa { position: relative; z-index: 3; height: 10px; margin: 0 -4px; }
+.mueble-bano .armazon { padding: 0 4px 4px; background: var(--lacado); box-shadow: 10px 8px 18px -4px var(--sombra); }
+.mueble-bano .interior {
+  min-height: 300px; padding-bottom: 6px;
+  background: linear-gradient(160deg, var(--frio-brillo), transparent 45%), var(--bano-fondo);
+  box-shadow: inset 10px 12px 16px -10px rgba(30, 30, 30, .45);
+}
+.mueble-bano .interior::before { background: radial-gradient(120% 300px at 30% 0, var(--frio-brillo), transparent 72%); }
+.mueble-bano .puerta-dorso { background: var(--lacado); }
+.mueble-bano .canto-abierto { background: linear-gradient(90deg, var(--lacado-luz), var(--lacado) 60%, var(--lacado-junta)); }
+
+/* ---------- Baldas y productos ---------- */
+.balda { position: relative; padding: 4px 2px 3px; }
+.balda-nombre { position: relative; z-index: 1; padding: 0 6px; color: var(--tinta-suave); font-size: max(18px, 1rem); font-weight: 600; line-height: 1.25; }
+/* El congelador es una sola estancia: sus filas no llevan rótulo */
+.balda-congelador .balda-nombre { display: none; }
+.balda-congelador { padding-top: 10px; }
+/* Dos columnas, y tres cuando la pantalla y el tamaño de letra lo permiten */
+.balda-productos { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 2px; overflow-x: clip; }
+@media (min-width: 360px) {
+  :root:not([data-letra="grande"]) .balda-productos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.cocina .balda .balda-productos.dos-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.producto { position: relative; display: flex; min-width: 0; }
+
+/* La balda continua sobre la que se apoyan los productos de cada fila */
+.producto::before { content: ""; position: absolute; top: 92px; left: -100vw; right: -100vw; pointer-events: none; }
+/* Roble con grosor */
+.mueble-almacen .producto::before {
+  height: 12px;
+  background: linear-gradient(180deg, var(--roble-luz) 0 4px, rgba(255, 255, 255, .4) 4px 5px, var(--roble) 5px 11px, var(--roble-sombra) 11px);
+  box-shadow: 0 7px 8px -3px var(--sombra);
+}
+.mueble-bano .producto::before {
+  height: 8px;
+  background: linear-gradient(180deg, var(--lacado-luz) 0 4px, var(--lacado) 4px 7px, var(--lacado-junta) 7px);
+  box-shadow: 0 6px 7px -3px var(--sombra);
+}
+/* Cristal de canto fino */
+.frio-interior .producto::before {
+  top: 93px; height: 6px;
+  background: linear-gradient(180deg, var(--cristal) 0 3px, var(--cristal-luz) 3px 4px, var(--cristal-canto) 4px);
+  box-shadow: 0 5px 7px -3px rgba(20, 50, 65, .3);
+}
+/* Cajón de verduras, estantes de la puerta y cestillas llevan un frente translúcido */
+.balda-verduras .balda-productos { padding: 0 2px 3px; border: 1px solid var(--frio-borde); border-radius: var(--radio-1) var(--radio-1) var(--radio-2) var(--radio-2); }
+.frio-interior .balda-verduras .producto::before, .frio-interior .balda-puerta .producto::before, .frio-interior .balda-congelador .producto::before {
+  z-index: 2; top: 82px; height: 18px;
+  background: linear-gradient(180deg, var(--cristal-luz) 0 1px, var(--frente-cristal) 1px 16px, var(--cristal-canto) 16px);
+  box-shadow: 0 4px 6px -3px rgba(20, 50, 65, .25);
+}
+.balda-puerta { margin-top: 4px; padding-bottom: 6px; border-top: 1px solid var(--frio-borde); background: var(--frio-pared); }
+
+.producto-casa { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2px 0; border-radius: var(--radio-2); }
+.producto-casa:focus-visible { outline-offset: -3px; }
+.producto-imagen { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-end; width: 100%; height: 96px; }
+/* El SVG de las luces no ocupa sitio, pero tiene que seguir pintándose */
+.degradados { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.dibujo { width: 100%; max-width: 88px; height: 96px; overflow: visible; filter: saturate(.86); }
+.producto-foto {
+  width: 84px; height: 84px; margin-bottom: 4px; object-fit: contain; background: #FFFFFF; border: 2px solid #FFFFFF; border-radius: var(--radio-1);
+  box-shadow: 3px 3px 6px -2px var(--sombra);
+}
+/* Etiqueta de balda: plana y pegada bajo el canto */
+.producto-rotulo {
+  position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: calc(100% - 4px); margin-top: 8px; padding: 1px 0 3px;
+  border-radius: var(--radio-1); background: var(--etiqueta); color: var(--tinta); text-align: center; line-height: 1.2;
+}
+/* Las palabras no se cortan; solo si ni a dos columnas caben */
+.producto-nombre { align-self: stretch; font-size: max(18px, 1rem); font-weight: 600; letter-spacing: -.02em; }
+.dos-columnas .producto-nombre { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+/* El número es lo que se busca de un vistazo: más grande y sin separarse de su punto */
+.producto-cantidad { white-space: nowrap; font-size: max(21px, 1.15rem); font-weight: 800; }
+.producto-rotulo .etiqueta { max-width: 100%; padding: 0 3px; font-size: max(18px, 1rem); line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+/* En las etiquetas estrechas el icono va delante del texto, en la misma línea */
+.producto-rotulo .etiqueta, .rotulo-avisos .etiqueta { display: block; text-align: center; }
+.producto-rotulo .etiqueta svg, .rotulo-avisos .etiqueta svg { display: inline-block; width: 16px; height: 16px; margin-right: 2px; vertical-align: -2px; }
+
+/* Lo que se acabó queda como un hueco: silueta discontinua y dibujo apagado */
+.nivel-acabado .dibujo * { fill-opacity: .2; stroke-opacity: .25; }
+.nivel-acabado .dibujo .contorno { stroke: var(--hueco-trazo); stroke-width: 1.1; stroke-opacity: .9; stroke-dasharray: 3.5 3; }
+.nivel-acabado .producto-foto { opacity: .4; border: 2px dashed var(--hueco-trazo); }
+
+.coincide .producto-rotulo { outline: 3px solid var(--primario); }
+.no-coincide .producto-imagen { opacity: .3; }
+.cocina.recien-abierto .producto-casa { animation: aparecer-producto .2s ease-out backwards; animation-delay: calc(var(--i, 0) * 25ms + 160ms); }
+@keyframes aparecer-producto { from { opacity: 0; transform: translateY(8px); } }
+.cocina .producto-casa.resaltado .producto-rotulo { outline: 4px solid var(--foco); outline-offset: 2px; }
+.cocina .producto-casa.resaltado { animation: latido .6s ease-in-out .5s 2; }
+@keyframes latido { 50% { transform: scale(1.09); } }
+
+.balda-vacia { padding: 60px 16px; }
+.nada { padding: 12px; color: var(--tinta-suave); text-align: center; font-weight: 600; }
+.compartimento-congelador .balda-vacia { padding-block: 36px; }
+
+/* ---------- Panel del producto ---------- */
+.panel-escena {
+  display: flex; justify-content: center; align-items: flex-end; height: 168px; padding-bottom: 14px; border-radius: var(--radio-2);
+  background:
+    linear-gradient(0deg, var(--roble-sombra) 0 2px, var(--roble) 2px 9px, var(--roble-luz) 9px 18px, transparent 18px),
+    linear-gradient(160deg, var(--veta-luz), transparent 55%, var(--veta)),
+    var(--despensa-fondo);
+}
+.panel-escena .producto-imagen { height: 140px; }
+.panel-escena .dibujo { width: 112px; max-width: none; height: 140px; }
+.panel-escena .producto-foto { width: 150px; height: 134px; }
+#casa-producto h2 { margin-top: 10px; text-align: center; }
+#casa-producto .meta { text-align: center; }
+#casa-producto-plazo { justify-content: center; }
+.grupo-panel { margin-top: 14px; }
+.botonera-panel { flex-direction: column; }
+
+/* ---------- Pantallas estrechas ---------- */
+@media (max-width: 360px) {
+  .cocina { --lado: 10px; --lado-nevera: 18px; }
+  .estancia-cocina { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 9px; padding-inline: 6px; }
+  .frente-frio { padding-left: 10px; padding-right: 2px; }
+  .frente-frio .asa-puerta { left: 4px; width: 3px; }
+  .frente-almacen .rotulo { margin-inline: 3px; }
+  .rotulo { padding-inline: 2px; column-gap: 4px; }
+  .rotulo-avisos .etiqueta { padding-inline: 2px; }
+  .estancia-bano { padding-inline: 20px; }
+  .cocina-barra { padding-block: 4px; }
+  .mueble-frigo { padding-left: 4px; }
+  .mueble-frigo .armazon { padding-inline: 3px; }
+  .mando-boton { padding-inline: 6px; }
+  .mueble-almacen .armazon, .mueble-bano .armazon { padding-inline: 3px; }
+  .balda-verduras .balda-productos { padding-inline: 0; }
+}
+
+/* ---------- Sin movimiento: sin giros ni desplazamientos ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .puerta, .compartimento.abierto .puerta-frio, .puertas-abiertas .puerta { transform: none !important; }
+  .puerta { transition: opacity .12s, visibility 0s .12s !important; }
+  .puertas-abiertas .puerta, .compartimento.abierto .puerta-frio { opacity: 0; }
+  .puertas-abiertas .puerta > span, .compartimento.abierto .puerta-frio > span { opacity: 1; }
+  .canto-abierto, .interior::before { transition: none !important; }
+  .frente:hover .hoja, .frente-frio:hover { transform: none; }
+}

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="La compra">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#007A3D">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#00602F">
+<title>La compra</title>
+<link rel="icon" href="iconos/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="iconos/apple-touch-icon-v2.png">
+<script src="demo/antes.js"></script>
+<script src="js/apariencia.js"></script>
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="cocina.css">
+<link rel="stylesheet" href="demo/demo.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="cabecera">
+    <h1 id="titulo" tabindex="-1">Lista de la compra</h1>
+    <button type="button" class="boton boton-cesta" id="boton-menu-compra" data-accion="abrirMenuCompra" aria-label="Comprar y compartir" aria-haspopup="dialog" aria-controls="menu-compra" aria-expanded="false">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2 10H5zM8 10l4-6 4 6M9 14v2M12 14v2M15 14v2"/></svg>
+    </button>
+  </header>
+  <p class="franja" id="franja" role="status"></p>
+  <div class="retenido" id="apartados" hidden>
+    <p id="apartados-texto" role="status"></p>
+    <button type="button" class="boton boton-borde" data-accion="reintentarApartados">Reintentar</button>
+  </div>
+  <div class="retenido" id="version-nueva" hidden>
+    <p role="status">Hay una versión nueva.</p>
+    <button type="button" class="boton boton-primario" data-accion="actualizarApp">Actualizar</button>
+  </div>
+  <div class="retenido" id="recuperables" hidden>
+    <p id="recuperables-texto" role="status"></p>
+    <button type="button" class="boton boton-borde" data-accion="enviarRecuperados">Enviarlos</button>
+  </div>
+
+  <main id="contenido">
+    <section id="vista-lista">
+      <div id="preguntas"></div>
+      <div id="salidas-activas"></div>
+      <div class="acciones-lista">
+        <button type="button" class="boton boton-borde" id="boton-super" data-accion="abrirMenuSuper" aria-haspopup="dialog" aria-controls="menu-super" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="boton-super-texto"></span>
+        </button>
+        <button type="button" class="boton boton-borde" id="quitar-filtro" data-accion="filtrar" data-valor="Todos" aria-label="Quitar filtro: ver todos los supermercados" hidden>Todos</button>
+      </div>
+      <div id="sugerencias"></div>
+      <div id="bloques"></div>
+    </section>
+
+    <section id="vista-casa" hidden>
+      <h2 class="solo-lectores">Lo que tenemos en casa</h2>
+      <div class="vistas-casa" id="vistas-casa" role="group" aria-label="Cómo ver la casa">
+        <button type="button" class="ficha" data-accion="cambiarVistaCasa" data-valor="cocina" data-foco="vista-cocina" aria-pressed="true">Cocina</button>
+        <button type="button" class="ficha" data-accion="cambiarVistaCasa" data-valor="lista" data-foco="vista-lista" aria-pressed="false">Lista</button>
+        <button type="button" class="ficha ficha-historial" data-accion="abrirHistorial" data-foco="historial-casa">Historial</button>
+      </div>
+      <div id="gastar-primero"></div>
+      <div id="cocina" class="cocina"></div>
+      <div class="acciones-foto">
+        <button type="button" class="boton boton-borde" data-accion="abrirTique">Apuntar tique</button>
+        <button type="button" class="boton boton-borde" data-accion="anadirConFoto">Añadir con foto</button>
+        <button type="button" class="boton boton-borde" data-accion="abrirEscaner">Escanear</button>
+        <button type="button" class="boton boton-borde" data-accion="abrirEscanerGastar">Gastar con código</button>
+      </div>
+      <div class="casa-buscar" id="casa-buscar">
+        <label class="buscador">Buscar en casa
+          <input class="campo" id="buscar-casa" type="search" autocomplete="off" placeholder="Yogures, lejía…">
+        </label>
+        <ul class="casa-resultados" id="casa-resultados" aria-label="Dónde está" hidden></ul>
+        <p class="vacio" id="casa-vacio" role="status"></p>
+        <button type="button" class="boton boton-primario boton-ancho" data-accion="abrirNuevoCasa">Añadir producto a Casa</button>
+      </div>
+      <div id="casa"></div>
+    </section>
+
+    <section id="vista-ideas" hidden>
+      <div class="filtro" id="pastillas" role="group" aria-label="Tipo de ideas"></div>
+      <label class="buscador apartado" id="zona-buscar-favoritos">Buscar productos
+        <input class="campo" id="buscar-favoritos" type="search" autocomplete="off" placeholder="Leche, cerveza…">
+      </label>
+      <div id="ideas"></div>
+    </section>
+
+    <section id="vista-gastos" hidden>
+      <p class="nota solo-demo">Datos de ejemplo. Fecha de la demostración: 27 de noviembre de 2026.</p>
+      <div id="gasto-resumen"></div>
+      <div id="gasto-historial"></div>
+    </section>
+
+    <section id="vista-ajustes" hidden>
+      <div class="apartado">
+        <h2>Historial</h2>
+        <button type="button" class="boton boton-borde boton-ancho" data-accion="abrirHistorial">Quién cambió qué</button>
+      </div>
+      <div class="apartado" id="zona-familia">
+        <h2>Familia</h2>
+        <p class="nota" id="familia-estado"></p>
+        <div id="zona-cambiar-usuario">
+          <button type="button" class="boton boton-borde boton-ancho" id="boton-cambiar-usuario" data-accion="alternarOtrosUsuarios" aria-expanded="false" aria-controls="otros-usuarios">Cambiar de usuario</button>
+          <div class="botonera" id="otros-usuarios" role="group" aria-label="Cambiar a" hidden></div>
+          <p class="nota-memoria" id="usuario-nota" role="alert"></p>
+          <p class="nota separado">Siri sigue apuntando como el usuario con el que la configuraste.</p>
+        </div>
+        <div class="botonera">
+          <button type="button" class="boton boton-borde" id="boton-familia" data-accion="abrirFamilia">Invitar y ver móviles</button>
+          <button type="button" class="boton boton-borde" id="boton-siri" data-accion="abrirSiri">Configurar Siri</button>
+          <button type="button" class="boton boton-primario" id="boton-conectar" data-accion="conectarConFamilia">Conectar con la familia</button>
+        </div>
+      </div>
+      <!-- Apartados plegados para no llenar la pantalla; solo con la familia conectada -->
+      <details class="plegable" id="bloque-avisos" hidden>
+        <summary>Avisos en este móvil</summary>
+        <div class="plegable-contenido">
+          <p id="push-estado"></p>
+          <button type="button" class="boton boton-primario boton-ancho" id="push-activar" data-accion="activarAvisos">Activar avisos</button>
+          <div id="push-opciones" hidden>
+            <ul class="simple">
+            <li><label class="interruptor">Alguien va al súper y respuestas<input type="checkbox" role="switch" id="push-salidas"></label></li>
+            <li><label class="interruptor">Encargos<input type="checkbox" role="switch" id="push-encargos"></label></li>
+            <li><label class="interruptor">Cosas nuevas en la lista<input type="checkbox" role="switch" id="push-lista"></label></li>
+            <li><label class="interruptor">Reposición<input type="checkbox" role="switch" id="push-reposicion"></label></li>
+            <li><label class="interruptor">Mostrar el contenido en el aviso<input type="checkbox" role="switch" id="push-contenido"></label></li>
+            </ul>
+            <div class="botonera">
+              <button type="button" class="boton boton-borde" data-accion="enviarAvisoDePrueba">Enviar aviso de prueba</button>
+              <button type="button" class="boton boton-borde" data-accion="desactivarAvisos">Desactivar</button>
+            </div>
+          </div>
+          <p class="nota-memoria" id="push-nota" role="status"></p>
+        </div>
+      </details>
+      <details class="plegable" id="bloque-fotos" hidden>
+        <summary>Fotos de este móvil</summary>
+        <div class="plegable-contenido">
+          <p>Las fotos que haces no se suben a ningún sitio: solo están en este móvil. Guárdalas antes de borrar la app.</p>
+          <button type="button" class="boton boton-borde boton-ancho" id="fotos-preparar" data-accion="prepararFotos">Preparar fotos</button>
+          <button type="button" class="boton boton-primario boton-ancho" id="fotos-guardar" data-accion="guardarFotosPreparadas" hidden>Guardar en Archivos</button>
+          <button type="button" class="boton boton-borde boton-ancho" data-accion="elegirArchivoDeFotos">Recuperar fotos de un archivo</button>
+          <input type="file" id="fotos-archivo" accept=".json,application/json" hidden>
+          <p class="nota-memoria" id="fotos-nota" role="status"></p>
+        </div>
+      </details>
+      <details class="plegable" id="bloque-copias" hidden>
+        <summary>Copias de seguridad</summary>
+        <div class="plegable-contenido">
+          <p>Cada semana se hace una copia automática de la lista, la casa y los gastos. También puedes hacer una cuando quieras.</p>
+          <button type="button" class="boton boton-primario boton-ancho" id="copias-hacer" data-accion="hacerCopiaAhora">Hacer copia ahora</button>
+          <p class="nota-memoria" id="copias-nota" role="status"></p>
+          <ul class="simple" id="copias-lista" hidden></ul>
+          <button type="button" class="boton boton-borde boton-ancho" id="copias-mas" data-accion="verTodasLasCopias" hidden></button>
+        </div>
+      </details>
+      <details class="plegable" id="bloque-recuperacion" hidden>
+        <summary>Recuperar el acceso</summary>
+        <div class="plegable-contenido">
+          <p id="recuperacion-explicacion"></p>
+          <p>Guárdalos fuera de este móvil: en papel o en el móvil de otra persona. Quien tenga un código puede entrar como tú.</p>
+          <p class="meta" id="recuperacion-quedan" role="status"></p>
+          <button type="button" class="boton boton-primario boton-ancho" data-accion="crearCodigosNuevos">Crear códigos nuevos</button>
+          <p class="nota-memoria" id="recuperacion-nota" role="status"></p>
+          <div id="recuperacion-zona-codigos" hidden>
+            <ul class="codigos-recuperacion" id="recuperacion-codigos" aria-label="Códigos de recuperación"></ul>
+            <div class="botonera">
+              <button type="button" class="boton boton-borde" data-accion="copiarCodigos">Copiar</button>
+              <button type="button" class="boton boton-borde" id="recuperacion-compartir" data-accion="compartirCodigos">Compartir</button>
+            </div>
+          </div>
+          <p id="recuperacion-consejo"></p>
+        </div>
+      </details>
+      <fieldset class="apartado" id="zona-soy">
+        <legend>Soy…</legend>
+        <div class="segmentos" id="usuarios"></div>
+      </fieldset>
+      <fieldset class="apartado">
+        <legend>Tema</legend>
+        <div class="segmentos">
+          <label><input type="radio" name="tema" value="auto" checked>Automático</label>
+          <label><input type="radio" name="tema" value="light">Claro</label>
+          <label><input type="radio" name="tema" value="dark">Oscuro</label>
+        </div>
+      </fieldset>
+      <fieldset class="apartado">
+        <legend>Tamaño de letra</legend>
+        <div class="segmentos">
+          <label><input type="radio" name="letra" value="normal" checked>Normal</label>
+          <label><input type="radio" name="letra" value="grande">Grande</label>
+        </div>
+      </fieldset>
+      <div class="apartado">
+        <h2>Orden de las secciones</h2>
+        <p class="nota">Ponlas como las recorres en cada supermercado.</p>
+        <label class="buscador apartado">Supermercado<select id="orden-tienda"></select></label>
+        <ol class="simple" id="orden-secciones"></ol>
+      </div>
+      <div class="apartado solo-demo">
+        <h2>Conexión</h2><p class="nota">Demostración: no se envía nada a ningún servidor.</p>
+        <ul class="simple">
+          <li><label class="interruptor">Simular sin cobertura<input type="checkbox" role="switch" id="sin-cobertura"></label></li>
+        </ul>
+      </div>
+      <div class="apartado solo-demo">
+        <h2>Avisos</h2><p class="nota">Demostración: no se envían notificaciones.</p>
+        <ul class="simple" id="avisos"></ul>
+      </div>
+      <div class="apartado"><h2>Lo que la app ha aprendido</h2><ul class="simple" id="aprendido"></ul></div>
+      <div class="apartado solo-demo">
+        <h2>Datos</h2><p class="nota">Todo se guarda solo en este móvil.</p>
+        <button type="button" class="boton boton-borde boton-ancho" data-accion="pedirRestablecer">Restablecer demo</button>
+      </div>
+    </section>
+
+    <section id="vista-compra" hidden>
+      <div class="compra-cabecera">
+        <div class="compra-titulo">
+          <h1 id="compra-tienda" tabindex="-1">Modo compra</h1>
+          <button type="button" class="boton boton-borde" id="boton-salir" data-accion="salirCompra">Salir</button>
+        </div>
+        <p class="progreso-texto" id="progreso-texto" aria-live="polite"></p>
+        <progress id="progreso" aria-labelledby="progreso-texto"></progress>
+        <p class="progreso-encargos" id="compra-encargos" aria-live="polite"></p>
+      </div>
+      <div id="compra-lista"></div>
+      <p class="vacio" id="compra-vacio">No hay nada pendiente aquí.</p>
+    </section>
+  </main>
+
+  <div class="inferior">
+    <div class="zona-aviso" role="status" aria-live="polite" id="zona-aviso"></div>
+
+    <div class="accion-fija" id="zona-confirmar" hidden>
+      <button type="button" class="boton boton-acento boton-grande" id="boton-confirmar" data-accion="confirmarCompra"></button>
+    </div>
+    <div class="accion-fija" id="zona-ideas" hidden>
+      <button type="button" class="boton boton-acento boton-grande" id="boton-ideas" data-accion="anadirIdeas"></button>
+    </div>
+
+    <form class="barra" id="barra">
+      <div class="barra-fila">
+        <label class="solo-lectores" for="texto-nuevo">Artículos para añadir o quitar</label>
+        <input class="campo" id="texto-nuevo" type="text" autocomplete="off" enterkeyhint="send" placeholder="Añadir…">
+        <button type="submit" class="boton boton-borde">Añadir</button>
+        <button type="button" class="boton boton-borde boton-icono" data-accion="abrirEscaner" aria-label="Escanear código">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10 8v8M14 8v8M17 8v8"/></svg>
+        </button>
+      </div>
+      <!-- El dictado es simulado: solo en la demostración -->
+      <div class="barra-fila solo-demo">
+        <button type="button" class="boton boton-borde" data-accion="abrirEscucha">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>Dictar
+        </button>
+      </div>
+    </form>
+
+    <nav class="pestanas" aria-label="Secciones de la aplicación">
+      <button type="button" class="pestana" data-accion="cambiarPestana" data-valor="lista" data-titulo="Lista de la compra" aria-current="page">
+        <span class="punto" id="punto-lista" hidden><span class="solo-lectores">Tienes una pregunta sin responder. </span></span>
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista
+      </button>
+      <button type="button" class="pestana" data-accion="cambiarPestana" data-valor="casa" data-titulo="Casa">
+        <span class="insignia" id="insignia-casa" hidden><span id="insignia-casa-numero"></span><span class="solo-lectores"> por gastar primero. </span></span>
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6"/></svg>Casa
+      </button>
+      <button type="button" class="pestana" data-accion="cambiarPestana" data-valor="ideas" data-titulo="Ideas">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11z"/></svg>Ideas
+      </button>
+      <button type="button" class="pestana" data-accion="cambiarPestana" data-valor="gastos" data-titulo="Gastos">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-7M12 20V4M18 20v-11"/></svg>Gastos
+      </button>
+      <button type="button" class="pestana" data-accion="cambiarPestana" data-valor="ajustes" data-titulo="Ajustes">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes
+      </button>
+    </nav>
+  </div>
+</div>
+
+<!-- Ficha de producto (y de pendiente cuando se abre desde la lista) -->
+<dialog id="hoja" aria-labelledby="hoja-nombre">
+  <h2 id="hoja-nombre"></h2>
+  <div id="hoja-pendiente">
+    <p class="nota separado" id="hoja-origen"></p>
+    <div class="grupo">
+      <span id="etiqueta-cantidad">Cantidad</span>
+      <div class="contador" role="group" aria-labelledby="etiqueta-cantidad">
+        <button type="button" class="boton boton-borde" data-accion="cambiarCantidad" data-valor="-1" aria-label="Menos cantidad">−</button>
+        <output id="hoja-cantidad" aria-live="polite"></output>
+        <button type="button" class="boton boton-borde" data-accion="cambiarCantidad" data-valor="1" aria-label="Más cantidad">+</button>
+      </div>
+    </div>
+    <fieldset class="grupo">
+      <legend>Prioridad</legend>
+      <div class="segmentos" id="hoja-prioridad"></div>
+    </fieldset>
+    <label class="grupo">Supermercado<select id="hoja-tienda"></select></label>
+  </div>
+  <label class="grupo">Nombre<input class="campo" id="hoja-campo-nombre" type="text" autocomplete="off" maxlength="80"></label>
+  <p class="nota-memoria" id="hoja-error-nombre" role="alert" hidden>Escribe el nombre del producto.</p>
+  <label class="grupo">Unidad<select id="hoja-unidad"></select></label>
+  <div class="foto">
+    <span id="hoja-miniatura"></span>
+    <div class="foto-botones">
+      <button type="button" class="boton boton-borde" data-accion="elegirFoto">Hacer/elegir foto</button>
+      <button type="button" class="boton boton-borde" id="hoja-quitar-foto" data-accion="quitarFoto">Quitar foto</button>
+      <input type="file" id="hoja-archivo" accept="image/*" capture="environment" hidden>
+    </div>
+  </div>
+  <p class="nota" id="hoja-atribucion">Foto: Open Food Facts (CC BY-SA)</p>
+  <p class="nota-memoria" id="hoja-error-foto" role="alert" hidden>No se ha podido leer esa foto.</p>
+  <label class="grupo">Sección<select id="hoja-seccion"></select></label>
+  <p class="nota-memoria" id="hoja-nota" role="status"></p>
+  <label class="grupo interruptor">Seguir en Casa<input type="checkbox" role="switch" id="hoja-seguir"></label>
+  <label class="grupo" id="hoja-zona-ubicacion">Dónde se guarda<select id="hoja-ubicacion"></select></label>
+  <div class="grupo" id="hoja-zona-caducidad">
+    <span>Fecha de caducidad</span>
+    <p class="meta" id="hoja-caducidad-texto" aria-live="polite"></p>
+    <div id="hoja-chips"></div>
+  </div>
+  <div id="hoja-zona-cuenta">
+    <label class="grupo interruptor">Contar cuántos hay<input type="checkbox" role="switch" id="hoja-contar"></label>
+    <div id="hoja-cuenta-opciones">
+      <div class="grupo">
+        <span id="etiqueta-minimo">Mínimo en casa</span>
+        <div class="contador" role="group" aria-labelledby="etiqueta-minimo">
+          <button type="button" class="boton boton-borde" data-accion="cambiarMinimo" data-valor="-1" aria-label="Bajar el mínimo">−</button>
+          <output id="hoja-minimo" aria-live="polite"></output>
+          <button type="button" class="boton boton-borde" data-accion="cambiarMinimo" data-valor="1" aria-label="Subir el mínimo">+</button>
+        </div>
+      </div>
+      <label class="grupo interruptor">Apuntar solo al llegar al mínimo<input type="checkbox" role="switch" id="hoja-auto"></label>
+    </div>
+  </div>
+  <label class="grupo interruptor">Favorito<input type="checkbox" role="switch" id="hoja-favorito"></label>
+  <label class="grupo interruptor">Vigilar ofertas<input type="checkbox" role="switch" id="hoja-vigilado"></label>
+  <div class="grupo">
+    <button type="button" class="boton boton-borde" id="hoja-quitar-lista" data-accion="quitarDesdeFicha">Quitar de la lista</button>
+    <button type="button" class="boton boton-borde" id="hoja-eliminar-casa" data-accion="eliminarDeCasaDesdeFicha">Eliminar de casa</button>
+    <button type="button" class="boton boton-borde boton-peligro" data-accion="pedirBorrarProducto">Borrar producto del todo</button>
+  </div>
+  <div class="botonera">
+    <button type="button" class="boton boton-primario" data-accion="guardarFicha">Guardar</button>
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="hoja">Cancelar</button>
+  </div>
+</dialog>
+
+<!-- Confirmación antes de borrar un producto del todo -->
+<dialog id="borrar-producto" aria-labelledby="borrar-producto-titulo">
+  <h2 id="borrar-producto-titulo"></h2>
+  <p class="separado">Se quita de la lista, de Casa, de favoritos y de las sugerencias. Las compras ya hechas se conservan.</p>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="borrar-producto">Cancelar</button>
+    <button type="button" class="boton boton-borde boton-peligro" data-accion="borrarProducto">Sí, borrar</button>
+  </div>
+</dialog>
+
+<!-- Producto tocado en la cocina -->
+<dialog id="casa-producto" aria-labelledby="casa-producto-nombre">
+  <div id="casa-producto-dibujo"></div>
+  <h2 id="casa-producto-nombre"></h2>
+  <p class="nota" id="casa-producto-atribucion">Foto: Open Food Facts (CC BY-SA)</p>
+  <p class="meta" id="casa-producto-lugar"></p>
+  <div class="etiquetas" id="casa-producto-plazo"></div>
+  <div class="estados grupo-panel" id="casa-producto-estados" role="group"></div>
+  <div class="grupo-panel cuenta-panel" id="casa-producto-cuenta">
+    <div class="contador" role="group" aria-label="Cuántos quedan">
+      <button type="button" class="boton boton-borde" data-accion="quedaUnoMenos" aria-label="Uno menos">−</button>
+      <output id="casa-producto-cantidad" aria-live="polite"></output>
+      <button type="button" class="boton boton-borde" id="casa-producto-mas" data-accion="quedaUnoMas" aria-label="Uno más">+</button>
+    </div>
+    <button type="button" class="boton boton-acento boton-grande" data-accion="quedaUnoMenos">Queda uno menos</button>
+  </div>
+  <div class="botonera" id="casa-producto-acciones"></div>
+  <div class="botonera botonera-panel">
+    <button type="button" class="boton boton-primario" id="casa-producto-ficha" data-accion="fichaDesdePanel">Ver ficha (mover, foto, fecha)</button>
+    <button type="button" class="boton boton-borde" id="casa-producto-eliminar" data-accion="eliminarDeCasa">Eliminar de casa</button>
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="casa-producto">Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Menús de la pantalla Lista: el relleno va dentro para que solo el fondo cierre al tocar -->
+<dialog class="menu" id="menu-super" aria-labelledby="menu-super-titulo">
+  <div class="menu-contenido">
+    <h2 id="menu-super-titulo" tabindex="-1">Elige supermercado</h2>
+    <div class="filtro" id="filtro" role="group" aria-label="Filtrar por supermercado"></div>
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="menu-super">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog class="menu" id="menu-compra" aria-labelledby="menu-compra-titulo">
+  <div class="menu-contenido">
+    <h2 id="menu-compra-titulo" tabindex="-1">Comprar y compartir</h2>
+    <p class="total" id="total"></p>
+    <button type="button" class="boton boton-primario" id="boton-modo-compra" data-accion="entrarCompra">Modo compra</button>
+    <div id="menu-voy"></div>
+    <button type="button" class="boton boton-borde" data-accion="abrirTique">Apuntar tique</button>
+    <button type="button" class="boton boton-borde" data-accion="anadirConFoto">Añadir con foto</button>
+    <a class="boton boton-borde" id="whatsapp" target="_blank" rel="noopener" data-accion="cerrarHoja" data-valor="menu-compra">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8h16v-8M12 15V3M7 8l5-5 5 5"/></svg>Enviar por WhatsApp
+    </a>
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="menu-compra">Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Encargo a quien va a comprar -->
+<dialog id="encargo" aria-labelledby="encargo-titulo">
+  <h2 id="encargo-titulo"></h2>
+  <form id="encargo-formulario" novalidate>
+    <label class="grupo">¿Qué necesitas?<input class="campo" id="encargo-texto" type="text" autocomplete="off" enterkeyhint="send" placeholder="2 yogures y pan"></label>
+    <p class="nota-memoria" id="encargo-error" role="alert" hidden>Escribe lo que necesitas.</p>
+    <div class="grupo" id="encargo-zona-chips">
+      <span>Falta en casa</span>
+      <div class="chips" id="encargo-chips"></div>
+    </div>
+    <div class="botonera">
+      <button type="submit" class="boton boton-primario">Añadir encargo</button>
+      <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="encargo">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Producto escrito a mano -->
+<dialog id="nuevo" aria-labelledby="nuevo-titulo">
+  <h2 id="nuevo-titulo"></h2>
+  <p class="nota" id="nuevo-nota"></p>
+  <form id="nuevo-formulario" novalidate>
+    <label class="grupo">Nombre<input class="campo" id="nuevo-nombre" type="text" autocomplete="off"></label>
+    <p class="nota-memoria" id="nuevo-error" role="alert" hidden>Escribe el nombre del producto.</p>
+    <label class="grupo">Sección<select id="nuevo-seccion"></select></label>
+    <label class="grupo" id="nuevo-zona-ubicacion">Dónde se guarda<select id="nuevo-ubicacion"></select></label>
+    <div class="botonera">
+      <button type="submit" class="boton boton-primario" id="nuevo-guardar"></button>
+      <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="nuevo">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mover lo que se acaba de guardar en Casa -->
+<dialog id="mover" aria-labelledby="mover-titulo">
+  <h2 id="mover-titulo">Dónde se ha guardado</h2>
+  <div id="mover-lista"></div>
+  <div class="botonera">
+    <button type="button" class="boton boton-primario" data-accion="cerrarHoja" data-valor="mover">Listo</button>
+  </div>
+</dialog>
+
+<!-- Confirmación antes de borrar lo guardado -->
+<dialog id="restablecer" aria-labelledby="restablecer-titulo">
+  <h2 id="restablecer-titulo">¿Restablecer la demo?</h2>
+  <p>Se borra todo lo que habéis cambiado en este móvil y vuelven los datos de ejemplo. No se puede deshacer.</p>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="restablecer">Cancelar</button>
+    <button type="button" class="boton boton-primario" data-accion="restablecerDemo">Sí, restablecer</button>
+  </div>
+</dialog>
+
+<dialog id="escaner" aria-labelledby="escaner-titulo">
+  <h2 id="escaner-titulo">Escanear código</h2>
+  <div id="escaner-lectura">
+    <div class="escaner-opciones" id="escaner-formas" role="group" aria-label="Cómo leer el código">
+      <button type="button" class="ficha" data-accion="elegirFormaEscaner" data-valor="camara" aria-pressed="true">Cámara</button>
+      <button type="button" class="ficha" data-accion="elegirFormaEscaner" data-valor="foto" aria-pressed="false">Foto</button>
+      <button type="button" class="ficha" data-accion="elegirFormaEscaner" data-valor="mano" aria-pressed="false">A mano</button>
+    </div>
+    <div id="escaner-camara">
+      <div class="visor">
+        <svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 5v30M13 5v30M16 5v30M24 5v30M29 5v30M32 5v30M41 5v30M46 5v30M54 5v30M57 5v30M63 5v30M72 5v30M76 5v30M85 5v30M88 5v30M96 5v30M103 5v30M107 5v30M112 5v30"/></svg>
+        Cámara simulada · Demostración
+      </div>
+      <p class="nota">No se usa la cámara ni se pide ningún permiso. Elige un código de ejemplo.</p>
+      <div class="codigos" id="escaner-codigos"></div>
+    </div>
+    <div id="escaner-zona-video" hidden>
+      <div class="escaner-marco">
+        <video class="escaner-video" id="escaner-video" playsinline muted autoplay aria-label="Cámara"></video>
+      </div>
+      <div class="escaner-opciones" id="escaner-zoom" role="group" aria-label="Zoom de la cámara">
+        <button type="button" class="ficha" data-accion="ponerZoom" data-valor="1" aria-pressed="false">1×</button>
+        <button type="button" class="ficha" data-accion="ponerZoom" data-valor="2" aria-pressed="true">2×</button>
+        <button type="button" class="ficha" data-accion="ponerZoom" data-valor="3" aria-pressed="false">3×</button>
+      </div>
+    </div>
+    <div id="escaner-zona-foto" hidden>
+      <p class="nota separado">Haz una foto a las barras o elige una de tu galería. El código se lee en este móvil: la foto no se envía.</p>
+      <button type="button" class="boton boton-primario boton-ancho separado" data-accion="elegirFotoDeCodigo">Hacer o elegir foto</button>
+      <input type="file" id="escaner-archivo" accept="image/*" hidden>
+    </div>
+    <p class="nota separado" id="escaner-nota" role="status"></p>
+    <form id="escaner-formulario" novalidate hidden>
+      <label class="grupo">Número del código<input class="campo" id="escaner-numero" type="text" inputmode="numeric" autocomplete="off" maxlength="16"></label>
+      <p class="nota-memoria" id="escaner-error" role="alert" hidden>Ese número no es correcto. Revísalo.</p>
+      <button type="submit" class="boton boton-primario boton-ancho separado">Buscar número</button>
+    </form>
+  </div>
+  <div id="escaner-resultado" aria-live="polite" hidden></div>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="escaner">Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Fotos: permiso, espera y selectores de archivo (sin "capture": deja elegir cámara o galería) -->
+<dialog id="consentimiento" aria-labelledby="consentimiento-titulo">
+  <h2 id="consentimiento-titulo">Enviar la foto</h2>
+  <p class="separado">La foto se envía a Cloudflare para leerla. Evita que salgan personas o datos personales.</p>
+  <div class="botonera">
+    <button type="button" class="boton boton-primario" data-accion="aceptarEnvioDeFotos">Aceptar y enviar</button>
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="consentimiento">Cancelar</button>
+  </div>
+</dialog>
+
+<dialog id="leyendo" aria-labelledby="leyendo-titulo">
+  <h2 id="leyendo-titulo" role="status"></h2>
+  <progress aria-labelledby="leyendo-titulo"></progress>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cancelarLectura">Cancelar</button>
+  </div>
+</dialog>
+<input type="file" id="producto-archivo" accept="image/*" hidden>
+<input type="file" id="tique-archivo" accept="image/*" hidden>
+
+<!-- Producto que llega por foto, por código o a mano -->
+<dialog id="confirmar" aria-labelledby="confirmar-titulo">
+  <h2 id="confirmar-titulo">Confirmar producto</h2>
+  <p class="nota separado" id="confirmar-nota" role="status"></p>
+  <form id="confirmar-formulario" novalidate>
+    <div class="foto">
+      <span id="confirmar-miniatura"></span>
+      <div class="foto-botones">
+        <button type="button" class="boton boton-borde" data-accion="elegirFotoConfirmar">Hacer/elegir foto mía</button>
+        <button type="button" class="boton boton-borde" id="confirmar-quitar-foto" data-accion="quitarFotoConfirmar">Quitar mi foto</button>
+        <input type="file" id="confirmar-archivo" accept="image/*" hidden>
+      </div>
+    </div>
+    <p class="nota" id="confirmar-atribucion">Foto: Open Food Facts (CC BY-SA)</p>
+    <label class="grupo">Nombre<input class="campo" id="confirmar-nombre" type="text" autocomplete="off" maxlength="80"></label>
+    <p class="nota-memoria" id="confirmar-error" role="alert" hidden>Escribe el nombre del producto.</p>
+    <p class="nota separado" id="confirmar-existente" role="status"></p>
+    <label class="grupo">Sección<select id="confirmar-seccion"></select></label>
+    <label class="grupo">Unidad<select id="confirmar-unidad"></select></label>
+    <div class="grupo">
+      <span id="confirmar-etiqueta-cantidad"></span>
+      <div class="contador" role="group" aria-labelledby="confirmar-etiqueta-cantidad">
+        <button type="button" class="boton boton-borde" data-accion="cambiarCantidadConfirmar" data-valor="-1" aria-label="Menos cantidad">−</button>
+        <output id="confirmar-cantidad" aria-live="polite"></output>
+        <button type="button" class="boton boton-borde" data-accion="cambiarCantidadConfirmar" data-valor="1" aria-label="Más cantidad">+</button>
+      </div>
+    </div>
+    <fieldset class="grupo">
+      <legend>¿Dónde lo apunto?</legend>
+      <div class="segmentos" id="confirmar-destino">
+        <label><input type="radio" name="destino" value="casa">Casa</label>
+        <label><input type="radio" name="destino" value="lista">Lista</label>
+      </div>
+    </fieldset>
+    <div id="confirmar-zona-casa">
+      <label class="grupo">Dónde se guarda<select id="confirmar-ubicacion"></select></label>
+      <label class="grupo">Caducidad (opcional)<input class="campo" id="confirmar-caduca" type="date"></label>
+    </div>
+    <div class="botonera">
+      <button type="submit" class="boton boton-primario">Guardar</button>
+      <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="confirmar">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Apuntar tique: de dónde sale -->
+<dialog id="tique-inicio" aria-labelledby="tique-inicio-titulo">
+  <h2 id="tique-inicio-titulo">Apuntar tique</h2>
+  <button type="button" class="boton boton-primario boton-grande separado" id="tique-foto" data-accion="elegirFotoDeTique">Hacer o elegir foto</button>
+  <p class="nota-memoria" id="tique-sin-foto"></p>
+  <details class="grupo">
+    <summary>Pegar texto del tique</summary>
+    <label class="grupo">Texto del tique<textarea class="campo" id="tique-texto" rows="7"></textarea></label>
+    <p class="nota-memoria" id="tique-texto-error" role="alert" hidden>No encuentro líneas con precio.</p>
+    <button type="button" class="boton boton-borde boton-ancho separado" data-accion="revisarTextoPegado">Revisar texto</button>
+  </details>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="tique-inicio">Cancelar</button>
+  </div>
+</dialog>
+
+<!-- Revisión del tique a pantalla completa -->
+<dialog id="tique" class="pantalla-completa" aria-labelledby="tique-titulo">
+  <h2 id="tique-titulo">Revisar tique</h2>
+  <form id="tique-formulario" novalidate>
+    <div id="tique-cabecera">
+      <label class="grupo">Supermercado<select id="tique-tienda"></select></label>
+      <label class="grupo">Fecha<input class="campo" id="tique-fecha" type="date"></label>
+      <label class="grupo">Total del tique €<input class="campo" id="tique-total" type="text" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <p class="nota-memoria" id="tique-incompleto" role="alert" hidden>Puede que falten líneas, revisa.</p>
+    <p class="separado" id="tique-cuadre" role="status"></p>
+    <p class="nota-memoria" id="tique-repetido" role="alert">Parece que este tique ya está apuntado: misma tienda, fecha y total.</p>
+    <ul class="lineas-tique" id="tique-lineas"></ul>
+    <section class="grupo" id="tique-de-lista" aria-labelledby="tique-de-lista-titulo">
+      <h3 id="tique-de-lista-titulo">De tu lista</h3>
+      <ul class="simple" id="tique-pendientes"></ul>
+    </section>
+    <p class="nota-memoria" id="tique-error" role="alert" hidden>Revisa los números marcados.</p>
+    <div class="botonera">
+      <button type="submit" class="boton boton-primario" id="tique-guardar">Guardar compra</button>
+      <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="tique">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="escucha" class="escucha" aria-labelledby="escucha-titulo">
+  <h2 id="escucha-titulo">Te escucho</h2>
+  <p class="nota">Demostración: no se usa el micrófono.</p>
+  <div class="ondas" aria-hidden="true">
+    <svg width="44" height="44" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+  </div>
+  <p class="dictado" id="dictado" aria-live="polite"></p>
+  <div class="botonera">
+    <button type="button" class="boton boton-primario" data-accion="pararEscucha">Parar</button>
+    <button type="button" class="boton boton-borde" data-accion="cancelarEscucha">Cancelar</button>
+  </div>
+</dialog>
+
+<!-- Quién ha cambiado qué -->
+<dialog id="historial" aria-labelledby="historial-titulo">
+  <h2 id="historial-titulo">Quién cambió qué</h2>
+  <p class="nota" id="historial-nota" role="status"></p>
+  <ul class="simple" id="historial-lista"></ul>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" id="historial-mas" data-accion="verMasHistorial">Ver anteriores</button>
+    <button type="button" class="boton boton-primario" data-accion="cerrarHoja" data-valor="historial">Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Entrada a la familia (solo en la web) -->
+<dialog id="alta" aria-labelledby="alta-titulo">
+  <h2 id="alta-titulo">Lista de la familia</h2>
+  <p class="nota-memoria" id="alta-error" role="alert"></p>
+  <div id="alta-opciones">
+    <label class="grupo">Nombre de este móvil<input class="campo" id="alta-nombre" type="text" autocomplete="off" maxlength="60" placeholder="iPhone de Mamá"></label>
+    <form id="alta-invitacion" novalidate>
+      <label class="grupo">Código de invitación<input class="campo" id="alta-codigo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></label>
+      <button type="submit" class="boton boton-primario boton-ancho separado">Unirme a la familia</button>
+    </form>
+    <details class="grupo">
+      <summary>Tengo un código de recuperación</summary>
+      <form id="alta-recuperacion" novalidate>
+        <label class="grupo">Código de recuperación<input class="campo" id="alta-recuperacion-codigo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></label>
+        <p class="nota separado">Se usará el nombre de móvil que escribas arriba.</p>
+        <button type="submit" class="boton boton-borde boton-ancho">Recuperar el acceso</button>
+      </form>
+    </details>
+    <details class="grupo">
+      <summary>Es el primer móvil de la familia</summary>
+      <form id="alta-primero" novalidate>
+        <label class="grupo">Clave de alta<input class="campo" id="alta-clave" type="password" autocomplete="off" maxlength="140"></label>
+        <button type="submit" class="boton boton-borde boton-ancho separado">Crear la familia (seré Papá)</button>
+      </form>
+    </details>
+    <button type="button" class="boton boton-borde boton-ancho separado" data-accion="usarSoloEsteMovil">Usar solo en este móvil</button>
+  </div>
+  <div id="alta-descarga">
+    <p>Descargando la lista de la familia. Hace falta conexión.</p>
+    <button type="button" class="boton boton-primario boton-ancho separado" data-accion="reintentarConexion">Reintentar</button>
+  </div>
+</dialog>
+
+<!-- Confirmación genérica -->
+<dialog id="pregunta" aria-labelledby="pregunta-titulo" aria-describedby="pregunta-texto">
+  <h2 id="pregunta-titulo"></h2>
+  <p class="separado" id="pregunta-texto"></p>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" id="pregunta-no" data-accion="cerrarHoja" data-valor="pregunta"></button>
+    <button type="button" class="boton boton-primario" id="pregunta-si" data-accion="aceptarPregunta"></button>
+  </div>
+</dialog>
+
+<!-- Invitaciones y móviles (solo Papá y Mamá) -->
+<!-- Sin botones: mientras se cambia de usuario no se puede tocar nada -->
+<dialog id="cambiando-usuario" aria-labelledby="cambiando-usuario-titulo">
+  <h2 id="cambiando-usuario-titulo">Cambiando de usuario…</h2>
+</dialog>
+
+<dialog id="familia" aria-labelledby="familia-titulo">
+  <h2 id="familia-titulo">Familia</h2>
+  <p class="nota-memoria" id="familia-error" role="alert"></p>
+  <label class="grupo">Invitar a<select id="invitacion-usuario"></select></label>
+  <button type="button" class="boton boton-primario boton-ancho separado" data-accion="crearCodigoDeInvitacion">Crear código de invitación</button>
+  <p class="codigo-invitacion" id="invitacion-codigo" aria-live="polite"></p>
+  <p class="nota" id="invitacion-nota" role="status"></p>
+  <h3 class="separado">Móviles con acceso</h3>
+  <ul class="simple separado" id="dispositivos"></ul>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="familia">Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Pasos del Atajo de Siri -->
+<dialog id="siri" aria-labelledby="siri-titulo">
+  <h2 id="siri-titulo">Configurar Siri</h2>
+  <ol class="pasos separado">
+    <li>En el iPhone abre Atajos, toca + y llama al atajo «Súper familiar». No lo llames «Apunta»: Siri entiende que quieres crear una nota.</li>
+    <li>Añade la acción «Dictar texto» y elige Español.</li>
+    <li>Añade «Obtener contenido de URL», pega la dirección de abajo y elige el método POST.</li>
+    <li>En Cabeceras añade Authorization con el valor Bearer, un espacio y tu token. Añade también Content-Type con el valor application/json.</li>
+    <li>En Cuerpo de la solicitud elige JSON y añade un campo de texto llamado texto con el Texto dictado.</li>
+    <li>Como último paso añade «Leer texto con voz» (o «Mostrar resultado») y elige el Contenido de la URL.</li>
+    <li>En Ajustes del iPhone, en Accesibilidad y después en Siri, activa «Preferir respuestas habladas».</li>
+    <li>Di «Oye Siri, Súper familiar». Cuando te escuche, di por ejemplo «2 litros de leche» o «gasta uno de leche».</li>
+  </ol>
+  <label class="grupo">Dirección<input class="campo" id="siri-direccion" type="text" readonly></label>
+  <button type="button" class="boton boton-borde boton-ancho separado" data-accion="copiarCampo" data-valor="siri-direccion">Copiar dirección</button>
+  <p class="nota separado">El token es como una llave: no lo compartas. Si creas otro, el anterior deja de funcionar.</p>
+  <button type="button" class="boton boton-primario boton-ancho" data-accion="crearTokenDeSiri">Crear mi token</button>
+  <div id="siri-zona-token">
+    <label class="grupo">Tu token<input class="campo" id="siri-token" type="text" readonly></label>
+    <button type="button" class="boton boton-acento boton-ancho separado" data-accion="copiarCampo" data-valor="siri-token">Copiar token</button>
+  </div>
+  <p class="nota-memoria" id="siri-nota" role="status"></p>
+  <button type="button" class="boton boton-borde boton-ancho separado" data-accion="anularTokenDeSiri">Anular mi token</button>
+  <div class="botonera">
+    <button type="button" class="boton boton-borde" data-accion="cerrarHoja" data-valor="siri">Cerrar</button>
+  </div>
+</dialog>
+
+<script src="js/datos-fijos.js"></script>
+<script src="js/utilidades.js"></script>
+<script src="js/dibujos.js"></script>
+<script src="js/estado.js"></script>
+<script src="js/catalogo.js"></script>
+<script src="js/cambios.js"></script>
+<script src="js/cantidades.js"></script>
+<script src="js/almacen.js"></script>
+<script src="js/protocolo.js"></script>
+<script src="js/actividad.js"></script>
+<script src="js/sincronizar.js"></script>
+<script src="js/retenidos.js"></script>
+<script src="js/cambio-usuario.js"></script>
+<script src="js/historial.js"></script>
+<script src="js/ejemplos.js"></script>
+<script src="js/interprete.js"></script>
+<script src="js/correccion.js"></script>
+<script src="js/pedidos.js"></script>
+<script src="js/lista.js"></script>
+<script src="js/casa.js"></script>
+<script src="js/salidas.js"></script>
+<script src="js/caducidad.js"></script>
+<script src="js/ideas.js"></script>
+<script src="js/gastos.js"></script>
+<script src="js/ajustes.js"></script>
+<script src="js/hojas.js"></script>
+<script src="js/gestion.js"></script>
+<script src="js/imagen.js"></script>
+<script src="js/confirmar.js"></script>
+<script src="js/escaner.js"></script>
+<script src="js/tique.js"></script>
+<script src="js/tique-vista.js"></script>
+<script src="js/cocina.js"></script>
+<script src="js/familia.js"></script>
+<script src="js/preguntar.js"></script>
+<script src="js/archivos.js"></script>
+<script src="js/copias.js"></script>
+<script src="js/recuperacion.js"></script>
+<script src="js/fotos-copia.js"></script>
+<script src="js/avisos.js"></script>
+<script src="js/instalar.js"></script>
+<script src="demo/comun-demo.js"></script>
+<script src="demo/servidor-falso.js"></script>
+<script src="demo/reemplazos.js"></script>
+<script src="js/arranque.js"></script>
+<script src="demo/guia.js"></script>
+</body>
+</html>

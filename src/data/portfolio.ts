@@ -21,6 +21,7 @@ export interface Proyecto {
   repo: string | null; // nombre del repositorio en GitHub
   rutaCodigo?: string; // carpeta del repositorio que abre "Ver código" (por defecto, la raíz)
   demo?: string; // dirección donde se puede usar la app en línea
+  textoDemo?: string; // texto del botón de la demo (por defecto, "Abrir la app")
   imagen: { src: string; ancho: number; alto: number; ajuste: "cover" | "contain"; posicion: "arriba" | "centro" } | null;
   fondo: string; // color de fondo del hueco de la imagen
   destacado: boolean; // sale en el abanico de la portada
@@ -115,6 +116,9 @@ export const PROYECTOS: Proyecto[] = [
     tecnologias: ["JavaScript", "HTML y CSS", "PWA", "Cloudflare Workers", "SQLite"],
     visibilidad: "local",
     repo: null,
+    // Copia con datos inventados y servidor simulado: no se conecta a la app de la familia
+    demo: "https://alejandronicolasdelalamo.github.io/demo-compra/",
+    textoDemo: "Probar la demo",
     imagen: { src: "/projects/lista-compra.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     fondo: "#1d1a38",
     destacado: true,

@@ -201,7 +201,7 @@ function TarjetaProyecto({ project, index, progress, actualizado, onAbrir }: Tar
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
               {project.demo && (
                 <a className="btn btn-accent btn-sm" href={project.demo} target="_blank" rel="noopener noreferrer">
-                  Abrir la app
+                  {project.textoDemo ?? "Abrir la app"}
                 </a>
               )}
               {project.visibilidad === "publico" && project.repo ? (
