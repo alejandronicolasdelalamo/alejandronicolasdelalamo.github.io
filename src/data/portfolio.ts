@@ -157,7 +157,9 @@ export const PROYECTOS: Proyecto[] = [
     tecnologias: ["TypeScript", "PWA", "Supabase", "PostgreSQL", "Vitest", "Python", "Git y GitHub"],
     visibilidad: "privado",
     repo: "sopaventura",
-    demo: "https://sopaventura.alejandronicolasdelalamo.workers.dev/",
+    // Copia sin cuenta ni datos personales; el juego real no se enlaza
+    demo: "https://alejandronicolasdelalamo.github.io/demo-sopa/",
+    textoDemo: "Probar la demo",
     imagen: { src: "/projects/sopaventura.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     fondo: "#1d1a38",
     destacado: true,

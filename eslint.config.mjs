@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generada desde otro proyecto, no se edita aquí
     "public/demo-compra/**",
+    "public/demo-sopa/**",
   ]),
 ]);
 
