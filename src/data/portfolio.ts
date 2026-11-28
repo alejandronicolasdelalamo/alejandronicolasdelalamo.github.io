@@ -101,6 +101,25 @@ export const PROYECTOS: Proyecto[] = [
     destacado: true,
   },
   {
+    id: "lista-compra",
+    titulo: "Lista de la compra familiar",
+    corto: "La compra",
+    palo: "web",
+    estado: "Uso privado",
+    resumen: "App para iPhone con la que mi familia comparte la compra y controla lo que queda en casa.",
+    logros: [
+      "API en Cloudflare Workers con base de datos D1, sincronización entre móviles y 195 pruebas de servidor",
+      "Lee códigos de barras con la cámara y reconoce tiques y productos por foto con IA",
+      "Avisos push con el cifrado del estándar Web Push, copias de seguridad y recuperación del acceso",
+    ],
+    tecnologias: ["JavaScript", "HTML y CSS", "PWA", "Cloudflare Workers", "SQLite"],
+    visibilidad: "local",
+    repo: null,
+    imagen: { src: "/projects/lista-compra.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    fondo: "#1d1a38",
+    destacado: true,
+  },
+  {
     id: "devspace",
     titulo: "DevSpace",
     corto: "DevSpace",
@@ -241,7 +260,7 @@ export const PROYECTOS: Proyecto[] = [
 
 // El nombre de cada tecnología debe coincidir con el que usan los proyectos de arriba.
 export const STACK: { grupo: string; items: string[] }[] = [
-  { grupo: "Backend", items: ["Java", "Spring Boot", "Python", "Flask", "MySQL", "PostgreSQL", "Supabase"] },
+  { grupo: "Backend", items: ["Java", "Spring Boot", "Python", "Flask", "MySQL", "PostgreSQL", "SQLite", "Supabase", "Cloudflare Workers"] },
   { grupo: "Web", items: ["TypeScript", "JavaScript", "React", "Tailwind", "HTML y CSS", "PWA", "Three.js", "WebGL", "Canvas"] },
   { grupo: "Móvil", items: ["Kotlin", "Jetpack Compose", "Material 3", "React Native"] },
   { grupo: "Calidad y despliegue", items: ["Git y GitHub", "GitHub Actions", "Docker", "Vitest", "Playwright"] },
