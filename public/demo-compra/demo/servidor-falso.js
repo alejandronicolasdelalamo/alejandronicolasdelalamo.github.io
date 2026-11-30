@@ -7,6 +7,8 @@
 (function crearServidorDeDemo() {
   const CLAVE_ESTADO = "listaCompra.demoServidor";
   const CLAVE_DE_ALTA = "demo";
+  /* Inventado: en la demo solo está la familia 1 */
+  const CODIGO_DE_FAMILIA_DEMO = "DEMOFAMILIA1";
   const USUARIOS_DEMO = ["Papá", "Mamá", "Hijo", "Hija"];
   const ADMINISTRADORES_DEMO = ["Papá", "Mamá"];
   const FRASE_PRIMERA = "empezó la lista de la familia";
@@ -28,11 +30,15 @@
     salida: { obligatorios: ["tienda", "quien"], fusionables: ["respuestas"] },
     plantilla: { obligatorios: ["tipo", "nombre", "lineas"] },
     tienda: { obligatorios: ["nombre"] },
+    precio: { obligatorios: ["productoId", "tienda", "precio", "unidad", "fecha", "origen"] },
+    oferta: { obligatorios: ["nombre", "tienda", "hasta"] },
+    interes: { obligatorios: ["objetivo", "clave", "valor"] },
     alias: { obligatorios: ["texto", "productoId"] },
+    receta: { obligatorios: ["nombre", "tipo"] },
     ajuste: { obligatorios: ["valor"] }
   };
   const PREFERENCIAS_DE_AVISO = ["salidas", "encargos", "lista", "reposicion"];
-  const PREFERENCIAS_DE_PARTIDA_DEMO = { salidas: true, encargos: true, lista: false, reposicion: false };
+  const PREFERENCIAS_DE_PARTIDA_DEMO = { salidas: true, encargos: true, lista: false, reposicion: false, bajadas: true };
   /* Actividad inventada de antes de abrir la demo: [usuario, frase, hace cuántas horas] */
   const ACTIVIDAD_INICIAL = [
     ["Mamá", FRASE_PRIMERA, 168],
@@ -52,7 +58,7 @@
     lineas: [
       { texto: "LECHE SEMI", cantidad: 6, unidad: "ud", importe: 5.70 },
       { texto: "PAN DE MOLDE", cantidad: 1, unidad: "ud", importe: 1.35 },
-      { texto: "PLATANO", cantidad: 1.5, unidad: "kg", importe: 2.69 },
+      { texto: "PLATANO", cantidad: 1.5, unidad: "kg", importe: 2.69, precioUnidad: 1.79 },
       { texto: "YOGURES", cantidad: 8, unidad: "ud", importe: 2.00 },
       { texto: "CAFE", cantidad: 1, unidad: "ud", importe: 3.20 }
     ]
@@ -61,6 +67,120 @@
     { nombre: "Yogures", seccion: "lacteos", unidad: "ud", confianza: "alta", ean: null },
     { nombre: "Plátanos", seccion: "fruta", unidad: "kg", confianza: "media", ean: null },
     { nombre: "Detergente", seccion: "limpieza", unidad: "bote", confianza: "baja", ean: null }
+  ];
+  /* Ofertas y precios inventados: ni productos ni precios de ninguna web ni de OpenCesta */
+  /* Las fechas se calculan desde el día de la demo para que no caduquen */
+  const DIAS_DESDE_LA_CAPTURA = 3;
+  /* Como externo-generar.mjs: si no se dice cuándo acaba, una semana desde la captura */
+  const DIAS_SIN_FECHA_FIN = 7;
+  /* [cadena, nombre, promo, más campos, días que quedan si la web dice cuándo acaba] */
+  const PROMOS_DE_EJEMPLO = [
+    ["dia", "Leche de la vaca imaginaria 1 l", "2x1", {
+      sku: "ejemplo-leche", marca: "Prado Inventado", precio: 2.4, precioDe: "unidad", tipoPromo: "nxm", lleva: 2, paga: 1,
+      contenido: { cantidad: 1, medida: "litro" }
+    }, 2],
+    ["dia", "Huevos del corral inventado, 12 ud", "-25 %", {
+      sku: "ejemplo-huevos", marca: "Prado Inventado", precio: 1.8, precioAntes: 2.4, precioDe: "final",
+      tipoPromo: "descuento", pct: 25, contenido: { cantidad: 12, medida: "ud" }
+    }],
+    ["ahorramas", "Rebuenas inventadas, caja de ejemplo", "3x2",
+      { sku: "ejemplo-rebuenas", precio: 1.5, precioDe: "unidad", tipoPromo: "nxm", lleva: 3, paga: 2, limite: 6 }, 5],
+    ["carrefour", "Refresco de mentira, 6 latas de 330 ml", "2ª ud al 70 % dto", {
+      marca: "Burbuja de Ejemplo", precio: 3.96, precioDe: "unidad", tipoPromo: "segunda", lleva: 2, paga: 2, pct: 70,
+      contenido: { cantidad: 1.98, medida: "litro" }, unidades: 6, soloClub: true
+    }],
+    ["carrefour", "Detergente Nube de mentira (toda la gama)", "3x2", { mezclable: true, tipoPromo: "nxm", lleva: 3, paga: 2 }]
+  ];
+  /* Precios de las tiendas en línea inventadas. "antes": ha bajado */
+  const PRECIOS_DE_EJEMPLO = [
+    { cadena: "mercadona", sku: "ejemplo-leche", nombre: "Leche imaginaria 1 l (Ejemplo)", precio: 0.9,
+      porMedida: { importe: 0.9, medida: "litro" } },
+    { cadena: "ahorramas", sku: "ejemplo-leche-2", nombre: "Leche entera soñada 1 l (Ejemplo)", precio: 1.05,
+      porMedida: { importe: 1.05, medida: "litro" } },
+    { cadena: "mercadona", sku: "ejemplo-yogur", nombre: "Yogures de la nube, pack de 4 (Ejemplo)", precio: 1.8, antes: 2.4,
+      porMedida: { importe: 3.6, medida: "kg" } },
+    { cadena: "dia", sku: "ejemplo-cafe", nombre: "Café Despertar de ejemplo 250 g (Ejemplo)", precio: 2.75,
+      porMedida: { importe: 11, medida: "kg" } }
+  ];
+  /* Solo salen en el catálogo, para que haya qué mirar: { cadena: [nombre, precio, importe por medida, medida] } */
+  const CATALOGO_DE_EJEMPLO = {
+    mercadona: [["Arroz del arrozal imaginario 1 kg", 1.3, 1.3, "kg"], ["Agua del manantial soñado 1,5 l", 0.6, 0.4, "litro"],
+      ["Detergente Nube de mentira 2 l", 4.5, 2.25, "litro"], ["Manzanas del huerto inventado 1 kg", 2.1, 2.1, "kg"],
+      ["Pan de molde de fantasía 450 g", 1.15, 2.56, "kg"], ["Pizza congelada de cuento 400 g", 2.4, 6, "kg"]],
+    ahorramas: [["Aceite del olivar imaginario 1 l", 5.9, 5.9, "litro"], ["Cerveza de mentira, lata 33 cl", 0.55, 1.67, "litro"],
+      ["Pollo del corral inventado 1 kg", 5.2, 5.2, "kg"], ["Yogur de la nube 4 x 125 g", 1.4, 2.8, "kg"],
+      ["Papel higiénico soñado 12 ud", 3.6, 0.3, "ud"]],
+    dia: [["Galletas del recreo inventado 800 g", 1.7, 2.13, "kg"], ["Zumo de naranja de ejemplo 1 l", 1.25, 1.25, "litro"],
+      ["Champú burbuja de mentira 400 ml", 2.2, 5.5, "litro"], ["Cosa rara de ejemplo", 3, null, null]]
+  };
+  /* Lo que piden las recetas, con precios inventados y el mismo en los tres súper de la demo */
+  const DESPENSA_DE_EJEMPLO = [
+    ["Cebollas de cuento 500 g", 0.4, 0.8, "kg"], ["Ajos de cuento 500 g", 0.6, 1.2, "kg"],
+    ["Tomate pera de cuento 500 g", 0.8, 1.6, "kg"], ["Tomate triturado de cuento 500 g", 1, 2, "kg"],
+    ["Tomate frito de cuento 500 g", 1.2, 2.4, "kg"], ["Pimientos rojos de cuento 500 g", 1.4, 2.8, "kg"],
+    ["Pimientos verdes de cuento 500 g", 1.6, 3.2, "kg"], ["Zanahorias de cuento 500 g", 0.4, 0.8, "kg"],
+    ["Patatas de cuento 900 g", 1.08, 1.2, "kg"], ["Calabacines de cuento 500 g", 0.8, 1.6, "kg"],
+    ["Berenjenas de cuento 500 g", 1, 2, "kg"], ["Espinacas de cuento 500 g", 1.2, 2.4, "kg"],
+    ["Lechuga de cuento 1 ud", 0.42, 0.42, "ud"], ["Brócoli de cuento 500 g", 1.6, 3.2, "kg"],
+    ["Coliflor de cuento 500 g", 0.4, 0.8, "kg"], ["Judías verdes de cuento 500 g", 0.6, 1.2, "kg"],
+    ["Champiñones de cuento 500 g", 0.8, 1.6, "kg"], ["Puerros de cuento 500 g", 1, 2, "kg"],
+    ["Calabaza de cuento 500 g", 1.2, 2.4, "kg"], ["Guisantes de cuento 500 g", 1.4, 2.8, "kg"],
+    ["Maíz dulce de cuento 500 g", 1.6, 3.2, "kg"], ["Perejil de cuento 200 g", 0.16, 0.8, "kg"],
+    ["Aguacates de cuento 500 g", 0.6, 1.2, "kg"], ["Limones de cuento 500 g", 0.8, 1.6, "kg"],
+    ["Plátanos de cuento 500 g", 1, 2, "kg"], ["Manzanas de cuento 500 g", 1.2, 2.4, "kg"],
+    ["Naranjas de cuento 500 g", 1.4, 2.8, "kg"], ["Fresas de cuento 500 g", 1.6, 3.2, "kg"],
+    ["Pasas de cuento 500 g", 0.4, 0.8, "kg"], ["Aceitunas de cuento 500 g", 0.6, 1.2, "kg"],
+    ["Lentejas de cuento 500 g", 0.8, 1.6, "kg"], ["Garbanzos cocidos de cuento 500 g", 1, 2, "kg"],
+    ["Alubias cocidas de cuento 500 g", 1.2, 2.4, "kg"], ["Tofu de cuento 500 g", 1.4, 2.8, "kg"],
+    ["Arroz de cuento 500 g", 1.6, 3.2, "kg"], ["Macarrones de cuento 500 g", 0.4, 0.8, "kg"],
+    ["Fideos de cuento 500 g", 0.6, 1.2, "kg"], ["Pan de barra de cuento 500 g", 0.8, 1.6, "kg"],
+    ["Pan de molde integral de cuento 500 g", 1, 2, "kg"], ["Pan rallado de cuento 500 g", 1.2, 2.4, "kg"],
+    ["Harina de trigo de cuento 500 g", 1.4, 2.8, "kg"], ["Tortillas de trigo de cuento 500 g", 1.6, 3.2, "kg"],
+    ["Masa de pizza de cuento 500 g", 0.4, 0.8, "kg"], ["Arroz integral de cuento 500 g", 0.6, 1.2, "kg"],
+    ["Macarrones integrales de cuento 500 g", 0.8, 1.6, "kg"], ["Copos de avena de cuento 500 g", 1, 2, "kg"],
+    ["Quinoa de cuento 500 g", 1.2, 2.4, "kg"], ["Pechuga de pollo de cuento 500 g", 1.4, 2.8, "kg"],
+    ["Muslos de pollo (jamoncitos) de cuento 500 g", 1.6, 3.2, "kg"], ["Filete pechuga pavo de cuento 500 g", 0.4, 0.8, "kg"],
+    ["Carne picada de cuento 500 g", 0.6, 1.2, "kg"], ["Lomo de cerdo fresco de cuento 500 g", 0.8, 1.6, "kg"],
+    ["Vacuno guisar de cuento 500 g", 1, 2, "kg"],
+    ["Filetes de vacuno de cuento 400 g", 5.6, 14, "kg"], ["Chorizo de guisar de cuento 500 g", 1.2, 2.4, "kg"],
+    ["Jamón serrano de cuento 500 g", 1.4, 2.8, "kg"], ["Jamón cocido de cuento 500 g", 1.6, 3.2, "kg"],
+    ["Merluza de cuento 500 g", 0.4, 0.8, "kg"], ["Lomo salmon de cuento 500 g", 0.6, 1.2, "kg"],
+    ["Bacalao de cuento 500 g", 0.8, 1.6, "kg"], ["Atun aceite de cuento 500 g", 1, 2, "kg"],
+    ["Anillas de calamar o pota de cuento 500 g", 1.2, 2.4, "kg"], ["Gambas peladas de cuento 500 g", 1.4, 2.8, "kg"],
+    ["Mejillones frescos de cuento 500 g", 1.6, 3.2, "kg"], ["Leche de cuento 900 ml", 0.72, 0.8, "litro"],
+    ["Yogur natural de cuento 500 g", 0.6, 1.2, "kg"], ["Yogur griego natural de cuento 500 g", 0.8, 1.6, "kg"],
+    ["Queso rallado de cuento 500 g", 1, 2, "kg"], ["Queso fresco de cuento 500 g", 1.2, 2.4, "kg"],
+    ["Mozzarella de cuento 500 g", 1.4, 2.8, "kg"], ["Queso curado de cuento 500 g", 1.6, 3.2, "kg"],
+    ["Queso de untar de cuento 500 g", 0.4, 0.8, "kg"], ["Huevos de cuento 6 ud", 1.08, 0.18, "ud"],
+    ["Mantequilla de cuento 500 g", 0.8, 1.6, "kg"], ["Mayonesa de cuento 500 ml", 1, 2, "litro"],
+    ["Azúcar de cuento 500 g", 1.2, 2.4, "kg"], ["Miel de cuento 500 g", 1.4, 2.8, "kg"],
+    ["Chocolate negro de cuento 500 g", 1.6, 3.2, "kg"], ["Cacao puro en polvo de cuento 500 g", 0.4, 0.8, "kg"],
+    ["Mermelada de cuento 500 g", 0.6, 1.2, "kg"], ["Nueces peladas de cuento 500 g", 0.8, 1.6, "kg"],
+    ["Almendras naturales de cuento 500 g", 1, 2, "kg"], ["Caldo de verduras de cuento 500 ml", 1.2, 2.4, "litro"],
+    ["Caldo de pollo de cuento 500 ml", 1.4, 2.8, "litro"], ["Caldo de pescado de cuento 500 ml", 1.6, 3.2, "litro"],
+    ["Vino blanco de cuento 500 ml", 0.4, 0.8, "litro"], ["Salsa de soja de cuento 500 ml", 0.6, 1.2, "litro"],
+    ["Leche de coco de cuento 500 ml", 0.8, 1.6, "litro"], ["Curry en polvo de cuento 200 g", 0.4, 2, "kg"],
+    ["Comino de cuento 200 g", 0.48, 2.4, "kg"], ["Orégano de cuento 200 g", 0.56, 2.8, "kg"],
+    ["Canela molida de cuento 200 g", 0.64, 3.2, "kg"], ["Impulsor gasificante de cuento 300 g", 0.24, 0.8, "kg"],
+    ["Placas de lasaña de cuento 200 g", 1.6, 8, "kg"], ["Placas de canelones de cuento 200 g", 1.4, 7, "kg"],
+    ["Spaghetti de cuento 500 g", 0.9, 1.8, "kg"], ["Cous cous de cuento 500 g", 1.2, 2.4, "kg"],
+    ["Pan de burger de cuento 300 g", 1.3, 4.33, "kg"], ["Pan de pita de cuento 300 g", 1.2, 4, "kg"],
+    ["Masa quebrada de cuento 250 g", 1.1, 4.4, "kg"], ["Masa de empanada de cuento 300 g", 1.4, 4.67, "kg"],
+    ["Nata para cocinar de cuento 500 ml", 1.6, 3.2, "litro"], ["Queso feta de cuento 200 g", 2.4, 12, "kg"],
+    ["Rulo de cabra de cuento 200 g", 2.6, 13, "kg"], ["Queso en lonchas de cuento 200 g", 1.9, 9.5, "kg"],
+    ["Requesón de cuento 200 g", 1, 5, "kg"], ["Bacon de cuento 200 g", 1.6, 8, "kg"],
+    ["Pechuga de pavo en lonchas de cuento 200 g", 2.1, 10.5, "kg"], ["Salmón ahumado de cuento 100 g", 3.2, 32, "kg"],
+    ["Contramuslos de pollo de cuento 600 g", 3, 5, "kg"], ["Solomillo de cerdo de cuento 500 g", 4, 8, "kg"],
+    ["Costillas de cerdo de cuento 600 g", 4.2, 7, "kg"], ["Carne picada de pollo de cuento 500 g", 3.6, 7.2, "kg"],
+    ["Dorada de cuento 400 g", 4.4, 11, "kg"], ["Emperador de cuento 400 g", 5.2, 13, "kg"],
+    ["Almejas de cuento 500 g", 3.5, 7, "kg"], ["Caballa en aceite de cuento 100 g", 1.5, 15, "kg"],
+    ["Pepino de cuento 400 g", 0.8, 2, "kg"], ["Espárragos verdes de cuento 300 g", 2.4, 8, "kg"],
+    ["Repollo de cuento 900 g", 1.5, 1.67, "kg"], ["Pimientos del piquillo enteros de cuento 260 g", 1.4, 5.38, "kg"],
+    ["Alcachofa troceada de cuento 400 g", 2.2, 5.5, "kg"], ["Pera de cuento 1000 g", 2, 2, "kg"],
+    ["Kiwis de cuento 500 g", 2.1, 4.2, "kg"], ["Alubias rojas cocidas de cuento 400 g", 0.9, 2.25, "kg"],
+    ["Lentejas cocidas de cuento 400 g", 0.85, 2.12, "kg"], ["Mostaza de cuento 300 g", 1.1, 3.67, "kg"],
+    ["Pesto de cuento 190 g", 1.9, 10, "kg"], ["Dátiles sin hueso de cuento 250 g", 1.6, 6.4, "kg"],
+    ["Crema de cacahuete de cuento 350 g", 2.5, 7.14, "kg"]
   ];
   const PATRON_ES_GASTO = /^(gasta|gaste|gastado|he gastado|queda|quedan)(\s|$)/;
   const PATRON_GASTAR_UNO =
@@ -84,6 +204,11 @@
 
   function noEncontrado() {
     return new ErrorDeDemo(404, "No encontrado.");
+  }
+
+  /* El mismo día que usa la app en la demostración */
+  function hoyDeDemo() {
+    return typeof FECHA_DEMO === "undefined" ? new Date() : new Date(FECHA_DEMO);
   }
 
   /* ---------- Estado ---------- */
@@ -111,7 +236,8 @@
     hija.ultimoUso = ahora - 3 * UN_DIA_MS;
     return {
       seq: 0, entidades: {}, lotes: {}, actividad: [], dispositivos: [papa, mama, hija], invitaciones: [],
-      recuperacion: [], copias: [], ultimaCopia: 0, copiaPendiente: false, avisos: {}, purga: 0, ultimoCambio: null
+      recuperacion: [], copias: [], ultimaCopia: 0, copiaPendiente: false, avisos: {}, purga: 0, ultimoCambio: null,
+      fotos: {}, fotosRetiradas: [], fotosSeq: 0
     };
   }
 
@@ -123,7 +249,9 @@
       texto = null;
     }
     texto = texto || red.copiaEnMemoria;
-    return texto ? JSON.parse(texto) : estadoInicial();
+    if (!texto) { return estadoInicial(); }
+    /* Lo guardado por una demo de antes puede no traer las fotos */
+    return Object.assign({ fotos: {}, fotosRetiradas: [], fotosSeq: 0 }, JSON.parse(texto));
   }
 
   /* Si el navegador no deja guardar, el estado vive hasta que se cierre la página */
@@ -448,7 +576,8 @@
     for (let i = 0; i < todas.length && nuevas.length <= MAXIMO_FILAS_CAMBIOS; i++) {
       if (todas[i].seq > desde) { nuevas.push(todas[i]); }
     }
-    return { datos: Object.assign({ usuario: peticion.sesion.usuario }, paginarCambios(nuevas, desde)) };
+    return { datos: Object.assign({ usuario: peticion.sesion.usuario, fotosHasta: estado.fotosSeq },
+      paginarCambios(nuevas, desde)) };
   }
 
   function darEstado(peticion) {
@@ -457,7 +586,8 @@
     for (let i = 0; i < todas.length; i++) {
       if (!todas[i].borrado) { vivas.push(entidadDeSalida(todas[i])); }
     }
-    return { datos: { usuario: peticion.sesion.usuario, hasta: peticion.estado.seq, entidades: vivas } };
+    return { datos: { usuario: peticion.sesion.usuario, hasta: peticion.estado.seq,
+      fotosHasta: peticion.estado.fotosSeq, entidades: vivas } };
   }
 
   function listarActividad(peticion) {
@@ -515,8 +645,27 @@
     return crearAcceso(peticion.estado, "Papá", peticion.cuerpo.nombreDispositivo, "app");
   }
 
+  function miembrosDeDemo() {
+    const miembros = [];
+    for (let i = 0; i < USUARIOS_DEMO.length; i++) {
+      miembros.push({ id: USUARIOS_DEMO[i], nombre: USUARIOS_DEMO[i], admin: ADMINISTRADORES_DEMO.includes(USUARIOS_DEMO[i]) });
+    }
+    return miembros;
+  }
+
   function normalizarCodigo(codigo) {
     return codigo.toUpperCase().replaceAll(" ", "").replaceAll("-", "");
+  }
+
+  /* Como en el servidor real: se entra como el primer miembro y la app pregunta quién es */
+  function unirseConCodigo(peticion) {
+    exigirTextos(peticion.cuerpo, ["codigo", "nombreDispositivo"]);
+    if (normalizarCodigo(peticion.cuerpo.codigo) !== CODIGO_DE_FAMILIA_DEMO) {
+      throw new ErrorDeDemo(401, "El código de familia no es válido.");
+    }
+    const acceso = crearAcceso(peticion.estado, USUARIOS_DEMO[0], peticion.cuerpo.nombreDispositivo, "app");
+    Object.assign(acceso.datos, { familia: 1, miembros: miembrosDeDemo(), elegir: true });
+    return acceso;
   }
 
   function guardarInvitacion(estado, usuario) {
@@ -551,7 +700,10 @@
   }
 
   function darSesion(peticion) {
-    return { datos: { usuario: peticion.sesion.usuario, dispositivoId: peticion.sesion.dispositivoId, admin: peticion.sesion.admin } };
+    return { datos: {
+      usuario: peticion.sesion.usuario, dispositivoId: peticion.sesion.dispositivoId, admin: peticion.sesion.admin,
+      familia: 1, miembros: miembrosDeDemo()
+    } };
   }
 
   function cambiarDeUsuarioEnServidor(peticion) {
@@ -579,13 +731,22 @@
     return { datos: { dispositivos: visibles } };
   }
 
-  function revocarDispositivo(peticion) {
-    exigirAdministrador(peticion.sesion);
-    const dispositivo = buscarDispositivo(peticion.estado, peticion.captura);
+  function revocar(estado, id) {
+    const dispositivo = buscarDispositivo(estado, id);
     if (!dispositivo || dispositivo.revocado) { throw noEncontrado(); }
     dispositivo.revocado = Date.now();
-    delete peticion.estado.avisos[dispositivo.id];
+    delete estado.avisos[dispositivo.id];
     return { datos: { revocado: dispositivo.id } };
+  }
+
+  function revocarDispositivo(peticion) {
+    exigirAdministrador(peticion.sesion);
+    return revocar(peticion.estado, peticion.captura);
+  }
+
+  /* El propio móvil se sale de la familia */
+  function salirDeLaSesion(peticion) {
+    return revocar(peticion.estado, peticion.sesion.dispositivoId);
   }
 
   function revocarSiriDe(estado, usuario) {
@@ -815,6 +976,133 @@
     return { datos: Object.assign({ foto: null }, FICHAS_EAN[codigo]) };
   }
 
+  /* La fecha ("AAAA-MM-DD") que cae tantos días después del día de la demo, o antes si son negativos */
+  function fechaDeEjemplo(dias) {
+    const fecha = hoyDeDemo();
+    fecha.setHours(12, 0, 0, 0);
+    fecha.setDate(fecha.getDate() + dias);
+    return fecha.toISOString().slice(0, 10);
+  }
+
+  function promoDeEjemplo(fila, posicion) {
+    const conFin = fila[4] !== undefined;
+    return Object.assign({
+      id: "ejemplo-" + posicion, estable: "web-ejemplo-" + posicion, cadena: fila[0], nombre: fila[1], promo: fila[2],
+      etiqueta: "Ejemplo", hasta: fechaDeEjemplo(conFin ? fila[4] : DIAS_SIN_FECHA_FIN - DIAS_DESDE_LA_CAPTURA),
+      hastaReal: conFin, fuente: "ejemplo", capturado: fechaDeEjemplo(-DIAS_DESDE_LA_CAPTURA)
+    }, fila[3]);
+  }
+
+  function precioDeEjemplo(precio) {
+    const fecha = fechaDeEjemplo(-DIAS_DESDE_LA_CAPTURA);
+    return Object.assign({ zona: "inventada", fecha: fecha, fuente: "ejemplo", etiqueta: "Ejemplo" }, precio);
+  }
+
+  /* Los precios inventados que cumplen "vale" */
+  function preciosDeEjemplo(vale) {
+    const elegidos = [];
+    for (let i = 0; i < PRECIOS_DE_EJEMPLO.length; i++) {
+      if (vale(PRECIOS_DE_EJEMPLO[i])) { elegidos.push(precioDeEjemplo(PRECIOS_DE_EJEMPLO[i])); }
+    }
+    return elegidos;
+  }
+
+  function darExterno() {
+    const promos = [];
+    for (let i = 0; i < PROMOS_DE_EJEMPLO.length; i++) {
+      promos.push(promoDeEjemplo(PROMOS_DE_EJEMPLO[i], i));
+    }
+    const captura = fechaDeEjemplo(-DIAS_DESDE_LA_CAPTURA);
+    /* El id cambia con el día para que lo guardado en el móvil se renueve */
+    const publicacion = { id: "ejemplo-" + captura, creado: Date.parse(captura + "T09:00:00Z"), fuentes: [] };
+    function haBajado(precio) { return precio.antes !== undefined; }
+    return { datos: { publicacion: publicacion, promos: promos, destacados: preciosDeEjemplo(haBajado) } };
+  }
+
+  function sinTildes(texto) {
+    return (texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  }
+
+  /* Sin cadena es la b\u00fasqueda de la pesta\u00f1a: en todas, y las palabras de "opc" pueden faltar */
+  function buscarExterno(peticion) {
+    const buscado = sinTildes(peticion.consulta.get("q"));
+    exigir(buscado.length >= 2);
+    const opcionales = sinTildes(peticion.consulta.get("opc")).split(/\s+/);
+    const palabras = buscado.split(/\s+/);
+    const cadena = peticion.consulta.get("cadena");
+    function coincide(precio) {
+      const nombre = sinTildes(precio.nombre);
+      let todas = cadena === null || precio.cadena === cadena;
+      for (let i = 0; i < palabras.length; i++) {
+        const puedeFaltar = cadena === null && opcionales.includes(palabras[i]);
+        todas = todas && (puedeFaltar || nombre.includes(palabras[i]));
+      }
+      return todas;
+    }
+    const datos = { productos: preciosDeEjemplo(coincide) };
+    if (cadena === null) { datos.recortadas = []; }
+    return { datos: datos };
+  }
+
+  function darPreciosExternos(peticion) {
+    const pedidos = [];
+    for (let i = 0; i < peticion.cuerpo.skus.length; i++) {
+      pedidos.push(peticion.cuerpo.skus[i].join(" "));
+    }
+    function pedido(precio) { return pedidos.includes(precio.cadena + " " + precio.sku); }
+    return { datos: { precios: preciosDeEjemplo(pedido) } };
+  }
+
+  /* Inventado: cada producto pedido bajó dos veces hace poco, hasta el precio de hoy */
+  function darHistorialExterno(peticion) {
+    const historial = [];
+    const skus = peticion.cuerpo.skus;
+    for (let i = 0; i < skus.length; i++) {
+      const pedido = skus[i].join(" ");
+      const precio = preciosDeEjemplo(function esEste(candidato) { return candidato.cadena + " " + candidato.sku === pedido; })[0];
+      if (!precio) { continue; }
+      historial.push({ cadena: skus[i][0], sku: skus[i][1], cambios: cambiosDeEjemplo(precio) });
+    }
+    return { datos: { historial: historial } };
+  }
+
+  /* [día, precio, importe por medida, anterior], del más antiguo al más reciente */
+  function cambiosDeEjemplo(precio) {
+    const importe = precio.porMedida ? precio.porMedida.importe : null;
+    function conRecargo(valor, parte) { return valor === null ? null : Math.round(valor * (1 + parte) * 100) / 100; }
+    const intermedio = conRecargo(precio.precio, 0.08);
+    return [
+      [fechaDeEjemplo(-40), intermedio, conRecargo(importe, 0.08), conRecargo(precio.precio, 0.15)],
+      [fechaDeEjemplo(-DIAS_DESDE_LA_CAPTURA - 12), precio.precio, importe, intermedio]
+    ];
+  }
+
+  /* Como en el servidor: [sku, nombre, marca, precio, importe por medida, medida, ean] */
+  function filasDeCatalogoDeEjemplo(cadena) {
+    const filas = [];
+    for (let i = 0; i < PRECIOS_DE_EJEMPLO.length; i++) {
+      const precio = PRECIOS_DE_EJEMPLO[i];
+      if (precio.cadena !== cadena) { continue; }
+      filas.push([precio.sku, precio.nombre, null, precio.precio, precio.porMedida.importe, precio.porMedida.medida, null]);
+    }
+    const sueltos = CATALOGO_DE_EJEMPLO[cadena].concat(DESPENSA_DE_EJEMPLO);
+    for (let i = 0; i < sueltos.length; i++) {
+      filas.push(["ejemplo-catalogo-" + i, sueltos[i][0] + " (Ejemplo)", null, sueltos[i][1], sueltos[i][2], sueltos[i][3], null]);
+    }
+    return filas;
+  }
+
+  function darCatalogo(peticion) {
+    const cadena = peticion.consulta.get("cadena");
+    exigir(Object.hasOwn(CATALOGO_DE_EJEMPLO, cadena));
+    const fecha = fechaDeEjemplo(-DIAS_DESDE_LA_CAPTURA);
+    const publicacion = { id: "ejemplo-" + fecha, zona: "inventada", fecha: fecha, fuente: "ejemplo", etiqueta: "Ejemplo" };
+    return {
+      etiqueta: "\"" + publicacion.id + ":" + cadena + "\"",
+      datos: { publicacion: publicacion, productos: filasDeCatalogoDeEjemplo(cadena) }
+    };
+  }
+
   function exigirImagen(cuerpo) {
     exigir(esMapaJson(cuerpo) && typeof cuerpo.imagen === "string");
     if (!cuerpo.imagen.startsWith("data:image/jpeg;base64,")) { throw new ErrorDeDemo(415, "La imagen debe ser JPEG."); }
@@ -843,8 +1131,7 @@
       }
     }
     const datos = {};
-    const hoy = typeof FECHA_DEMO === "undefined" ? new Date() : new Date(FECHA_DEMO);
-    const comun = crearComun(datos, { usuario: usuario, filtro: "Todos" }, hoy);
+    const comun = crearComun(datos, { usuario: usuario, filtro: "Todos" }, hoyDeDemo());
     Object.assign(datos, comun.datosVacios());
     comun.ponerEntidades(datos, entidades);
     comun.depurar(datos);
@@ -971,9 +1258,8 @@
     for (let i = 0; i < salidas.length; i++) {
       if (salidas[i].tienda === "Mercadona") { return salidas[i].quien + " ya está yendo a Mercadona."; }
     }
-    const hoy = typeof FECHA_DEMO === "undefined" ? new Date() : new Date(FECHA_DEMO);
     salidas.push({ id: "salida-" + aleatorio(12, ALFABETO_CODIGO), tienda: "Mercadona", quien: "Papá",
-      inicio: hoy.toISOString(), respuestas: {}, vistos: [] });
+      inicio: hoyDeDemo().toISOString(), respuestas: {}, vistos: [] });
     return "Papá va al Mercadona: ya puedes pedirle un encargo.";
   }
 
@@ -1031,9 +1317,144 @@
     return enTransaccion(pisarUltimoCambio);
   }
 
+  /* ---------- Fotos compartidas: como servidor/src/fotos.js, sin cupo, cuota ni revisar el JPEG ---------- */
+  const SIN_FOTO = "ninguna";
+
+  function exigirLoDeLaClave(estado, clave) {
+    const tipo = clave.startsWith("p:") ? "producto" : clave.startsWith("r:fam-") ? "receta" : null;
+    const entidad = tipo ? estado.entidades[claveDeEntidad(tipo, clave.slice(2))] : null;
+    if (tipo && (!entidad || entidad.borrado)) { throw noEncontrado(); }
+  }
+
+  function claveDeFotoPedida(peticion) {
+    const clave = peticion.consulta.get("clave");
+    exigir(typeof clave === "string" && /^[prce]:./.test(clave));
+    return clave;
+  }
+
+  /* La foto que hay ahora en esa clave, o null */
+  function fotoActiva(estado, clave) {
+    const foto = estado.fotos[clave];
+    return foto && !foto.borrada ? foto : null;
+  }
+
+  function hashActivo(estado, clave) {
+    const foto = fotoActiva(estado, clave);
+    return foto ? foto.hash : SIN_FOTO;
+  }
+
+  function conflictoDeFoto(estado, clave) {
+    const foto = fotoActiva(estado, clave);
+    return { estado: 409, datos: { error: "La foto ha cambiado.",
+      actual: foto ? { hash: foto.hash, autor: foto.autor } : null } };
+  }
+
+  /* La anterior pasa a retiradas y en la clave queda "foto" (sin datos: una lápida) */
+  function escribirFoto(estado, clave, foto) {
+    const anterior = fotoActiva(estado, clave);
+    if (anterior) { estado.fotosRetiradas.push(Object.assign({ clave: clave }, anterior)); }
+    estado.fotosSeq++;
+    estado.fotos[clave] = Object.assign(foto, { seq: estado.fotosSeq });
+    return estado.fotosSeq;
+  }
+
+  function darIndiceDeFotos(peticion) {
+    const desde = numeroDeConsulta(peticion, "desde");
+    const estado = peticion.estado;
+    if (desde > estado.fotosSeq) { return { datos: { requiereTodo: true } }; }
+    const fotos = [];
+    const claves = Object.keys(estado.fotos);
+    for (let i = 0; i < claves.length; i++) {
+      const foto = estado.fotos[claves[i]];
+      if (foto.seq > desde) {
+        fotos.push({ clave: claves[i], hash: foto.hash, autor: foto.autor, seq: foto.seq, borrada: foto.borrada });
+      }
+    }
+    return { datos: { hasta: estado.fotosSeq, hayMas: false, fotos: fotos } };
+  }
+
+  function darFoto(peticion) {
+    const fotos = Object.values(peticion.estado.fotos);
+    for (let i = 0; i < fotos.length; i++) {
+      if (!fotos[i].borrada && fotos[i].hash === peticion.captura) { return { jpeg: fotos[i].datos }; }
+    }
+    throw noEncontrado();
+  }
+
+  function subirFotoEnDemo(peticion) {
+    const estado = peticion.estado;
+    const clave = claveDeFotoPedida(peticion);
+    exigir(Boolean(peticion.foto));
+    exigirLoDeLaClave(estado, clave);
+    const activa = fotoActiva(estado, clave);
+    if (activa && activa.hash === peticion.foto.hash) { return { datos: { hash: activa.hash, seq: activa.seq } }; }
+    if (peticion.cabeceras["X-Foto-Antes"] !== hashActivo(estado, clave)) { return conflictoDeFoto(estado, clave); }
+    const seq = escribirFoto(estado, clave,
+      { hash: peticion.foto.hash, datos: peticion.foto.datos, autor: peticion.sesion.usuario, borrada: false });
+    return { estado: 201, datos: { hash: peticion.foto.hash, seq: seq } };
+  }
+
+  function quitarFotoEnDemo(peticion) {
+    const estado = peticion.estado;
+    const clave = claveDeFotoPedida(peticion);
+    const antes = peticion.consulta.get("antes");
+    const guardada = estado.fotos[clave];
+    if (!guardada) { throw noEncontrado(); }
+    if (guardada.borrada && guardada.hash === antes) { return { datos: { seq: guardada.seq } }; }
+    if (hashActivo(estado, clave) !== antes) { return conflictoDeFoto(estado, clave); }
+    return { datos: { seq: escribirFoto(estado, clave,
+      { hash: antes, datos: null, autor: guardada.autor, borrada: true }) } };
+  }
+
+  function ultimaRetirada(estado, clave) {
+    for (let i = estado.fotosRetiradas.length - 1; i >= 0; i--) {
+      if (estado.fotosRetiradas[i].clave === clave) { return i; }
+    }
+    throw noEncontrado();
+  }
+
+  function recuperarFotoEnDemo(peticion) {
+    exigirTextos(peticion.cuerpo, ["clave", "actual"]);
+    const estado = peticion.estado;
+    const clave = peticion.cuerpo.clave;
+    const posicion = ultimaRetirada(estado, clave);
+    exigirLoDeLaClave(estado, clave);
+    if (hashActivo(estado, clave) !== peticion.cuerpo.actual) { return conflictoDeFoto(estado, clave); }
+    const vuelta = estado.fotosRetiradas.splice(posicion, 1)[0];
+    const seq = escribirFoto(estado, clave,
+      { hash: vuelta.hash, datos: vuelta.datos, autor: vuelta.autor, borrada: false });
+    return { datos: { hash: vuelta.hash, seq: seq, autor: vuelta.autor } };
+  }
+
+  function textoEnBase64(bytes) {
+    let binario = "";
+    for (let i = 0; i < bytes.length; i++) {
+      binario += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binario);
+  }
+
+  function bytesDeBase64(texto) {
+    const binario = atob(texto);
+    const bytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) {
+      bytes[i] = binario.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  /* Una foto llega como archivo: se lee antes de atender la ruta */
+  async function leerFotoDelCuerpo(cuerpo) {
+    const bytes = new Uint8Array(await cuerpo.arrayBuffer());
+    const resumen = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const hash = textoEnBase64(resumen).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+    return { datos: textoEnBase64(bytes), hash: hash };
+  }
+
   /* ---------- Enrutador ---------- */
   const RUTAS_DE_DEMO = [
     ["POST", /^\/api\/alta$/, null, darDeAlta],
+    ["POST", /^\/api\/unirse$/, null, unirseConCodigo],
     ["POST", /^\/api\/invitaciones\/canjear$/, null, canjearInvitacion],
     ["POST", /^\/api\/invitaciones$/, "app", crearInvitacion],
     ["POST", /^\/api\/recuperacion\/canjear$/, null, canjearRecuperacion],
@@ -1049,6 +1470,7 @@
     ["PUT", /^\/api\/avisos$/, "app", guardarSuscripcion],
     ["DELETE", /^\/api\/avisos$/, "app", borrarSuscripcion],
     ["GET", /^\/api\/sesion$/, "app", darSesion],
+    ["DELETE", /^\/api\/sesion$/, "app", salirDeLaSesion],
     ["POST", /^\/api\/sesion\/usuario$/, "app", cambiarDeUsuarioEnServidor],
     ["GET", /^\/api\/dispositivos$/, "app", listarDispositivos],
     ["DELETE", /^\/api\/dispositivos\/([A-Za-z0-9_-]{1,40})$/, "app", revocarDispositivo],
@@ -1059,12 +1481,22 @@
     ["GET", /^\/api\/cambios$/, "app", darCambios],
     ["GET", /^\/api\/estado$/, "app", darEstado],
     ["GET", /^\/api\/actividad$/, "app", listarActividad],
+    ["GET", /^\/api\/fotos$/, "app", darIndiceDeFotos],
+    ["PUT", /^\/api\/fotos$/, "app", subirFotoEnDemo],
+    ["DELETE", /^\/api\/fotos$/, "app", quitarFotoEnDemo],
+    ["POST", /^\/api\/fotos\/recuperar$/, "app", recuperarFotoEnDemo],
+    ["GET", /^\/api\/fotos\/([A-Za-z0-9_-]{43})$/, "app", darFoto],
     ["POST", /^\/api\/ia\/tique$/, "app", leerTiqueDeDemo],
     ["POST", /^\/api\/ia\/producto$/, "app", reconocerProductoDeDemo],
-    ["GET", /^\/api\/ean\/([A-Za-z0-9_-]{1,40})$/, "app", buscarEan]
+    ["GET", /^\/api\/ean\/([A-Za-z0-9_-]{1,40})$/, "app", buscarEan],
+    ["GET", /^\/api\/externo$/, "app", darExterno],
+    ["GET", /^\/api\/externo\/buscar$/, "app", buscarExterno],
+    ["POST", /^\/api\/externo\/precios$/, "app", darPreciosExternos],
+    ["POST", /^\/api\/externo\/historial$/, "app", darHistorialExterno],
+    ["GET", /^\/api\/externo\/catalogo$/, "app", darCatalogo]
   ];
 
-  function despachar(estado, metodo, direccion, opciones) {
+  function despachar(estado, metodo, direccion, opciones, foto) {
     for (let i = 0; i < RUTAS_DE_DEMO.length; i++) {
       const partes = RUTAS_DE_DEMO[i][1].exec(direccion.camino);
       if (!partes || RUTAS_DE_DEMO[i][0] !== metodo) { continue; }
@@ -1073,36 +1505,53 @@
       const peticion = {
         estado: estado, captura: partes[1], consulta: direccion.consulta,
         sesion: alcance === null ? null : autenticar(estado, cabeceras.Authorization, alcance),
-        cuerpo: opciones.body ? JSON.parse(opciones.body) : undefined
+        cuerpo: typeof opciones.body === "string" ? JSON.parse(opciones.body) : undefined,
+        cabeceras: cabeceras, foto: foto
       };
       return RUTAS_DE_DEMO[i][3](peticion);
     }
     throw noEncontrado();
   }
 
-  function respuestaJson(estado, datos) {
-    return new Response(JSON.stringify(datos), {
-      status: estado, headers: { "Content-Type": "application/json; charset=utf-8" }
-    });
+  function respuestaJson(estado, datos, etiqueta) {
+    const cabeceras = { "Content-Type": "application/json; charset=utf-8" };
+    if (etiqueta) { cabeceras.ETag = etiqueta; }
+    return new Response(JSON.stringify(datos), { status: estado, headers: cabeceras });
   }
 
-  function responder(ruta, opciones) {
+  /* Con la etiqueta que ya se tiene, 304 sin cuerpo */
+  function respuestaDeRuta(resultado, cabeceras) {
+    if (resultado.jpeg !== undefined) {
+      return new Response(bytesDeBase64(resultado.jpeg), { headers: { "Content-Type": "image/jpeg" } });
+    }
+    if (resultado.texto !== undefined) { return new Response(resultado.texto); }
+    if (resultado.etiqueta && (cabeceras || {})["If-None-Match"] === resultado.etiqueta) {
+      return new Response(null, { status: 304, headers: { ETag: resultado.etiqueta } });
+    }
+    return respuestaJson(resultado.estado || 200, resultado.datos, resultado.etiqueta);
+  }
+
+  function responder(ruta, opciones, foto) {
     const trozos = ruta.split("?");
     const direccion = { camino: trozos[0], consulta: new URLSearchParams(trozos[1]) };
     try {
       const resultado = enTransaccion(function atenderRuta(estado) {
-        return despachar(estado, opciones.method || "GET", direccion, opciones);
+        return despachar(estado, opciones.method || "GET", direccion, opciones, foto);
       });
-      if (resultado.texto !== undefined) { return new Response(resultado.texto); }
-      return respuestaJson(resultado.estado || 200, resultado.datos);
+      return respuestaDeRuta(resultado, opciones.headers);
     } catch (error) {
       if (!(error instanceof ErrorDeDemo)) { console.error("Servidor de demo:", error); }
       return respuestaJson(error.estado || 500, { error: error.message });
     }
   }
 
+  async function atender(ruta, opciones) {
+    const esArchivo = Boolean(opciones.body) && typeof opciones.body !== "string";
+    return atenderConEspera(ruta, opciones, esArchivo ? await leerFotoDelCuerpo(opciones.body) : null);
+  }
+
   /* Como fetch: tarda un poco, se puede cancelar y sin red lanza TypeError */
-  function atender(ruta, opciones) {
+  function atenderConEspera(ruta, opciones, foto) {
     function esperar(resolver, rechazar) {
       const senal = opciones.signal;
       function cancelar() {
@@ -1114,7 +1563,7 @@
         if (red.sinRed) {
           rechazar(new TypeError("Sin red (simulado)."));
         } else {
-          resolver(responder(ruta, opciones));
+          resolver(responder(ruta, opciones, foto));
         }
       }
       const margen = red.latenciaMaxima - red.latenciaMinima;

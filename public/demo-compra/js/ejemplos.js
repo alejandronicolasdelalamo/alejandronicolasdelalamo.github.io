@@ -60,6 +60,17 @@ const CATALOGO_EJEMPLO = [
   ["Papel de cocina", "pack", "Mercadona", { "Mercadona": 2.05 }],
   ["Suavizante", "bote", "Mercadona", { "Mercadona": 1.65 }]
 ];
+/* Cuánto trae cada unidad de venta, para poder comparar sus precios */
+const CONTENIDOS_EJEMPLO = {
+  "Cerveza": "33 cl", "Aceite de oliva": "1 l", "Arroz": "1 kg", "Huevos": "1 ud", "Café": "250 g", "Turrón": "250 g"
+};
+/* [producto, supermercado, precio, precio de antes, nombre de la oferta, contenido, días que le quedan] */
+const OFERTAS_EJEMPLO = [
+  ["Cerveza", "Carrefour", 4.99, 6.99, "Cerveza, 12 latas de 33 cl", "12x33 cl", 1],
+  ["Turrón", "Mercadona", 2.95, 3.80, "Turrón blando, 250 g", "250 g", 9],
+  ["Detergente", "Día", 5.95, 7.50, "Detergente, 40 lavados", null, 5],
+  ["Aceite de oliva", "Ahorramás", 7.29, 8.45, "Aceite de oliva, 1 l", "1 l", 0]
+];
 const FAVORITOS_EJEMPLO = ["Rebuenas", "Leche semidesnatada", "Arena de gato", "Comida de gato", "Cerveza", "Huevos"];
 const VIGILADOS_EJEMPLO = ["Turrón", "Cerveza"];
 /* [nombre, cantidad, unidad, supermercado, autor, prioridad] */
@@ -109,17 +120,11 @@ const COMPRAS_EJEMPLO = [
   [46, "Mercadona", "Papá", 93.60, [["Arena de gato", 1, "saco"], ["Café", 2, "paquete"], ["Leche semidesnatada", 6, "litro"]]],
   [62, "Carrefour", "Papá", 55.40, [["Cerveza", 12, "lata"], ["Detergente", 1, "bote"]]]
 ];
-/* [tipo, nombre, líneas [nombre, cantidad, unidad], pasos] */
+/* [tipo, nombre, líneas [nombre, cantidad, unidad]] */
 const PLANTILLAS_EJEMPLO = [
   ["lista", "Navidad", [["Turrón", 2, "tableta"], ["Cava", 2, "botella"], ["Gambas congeladas", 1, "bolsa"], ["Queso", 1, "paquete"], ["Jamón", 1, "paquete"], ["Zumo", 2, "brick"]]],
   ["lista", "Barbacoa", [["Carne picada", 2, "bandeja"], ["Chorizo", 1, "paquete"], ["Salchichas", 2, "paquete"], ["Pan", 3, "barra"], ["Cerveza", 12, "lata"], ["Carbón", 1, "bolsa"]]],
-  ["lista", "Desayuno", [["Leche semidesnatada", 2, "litro"], ["Café", 1, "paquete"], ["Pan de molde", 1, "paquete"], ["Mantequilla", 1, "paquete"], ["Zumo", 1, "brick"], ["Yogures", 4, "ud"]]],
-  ["receta", "Lentejas", [["Lentejas", 1, "paquete"], ["Chorizo", 1, "paquete"], ["Zanahorias", 0.5, "kg"], ["Cebollas", 0.5, "kg"], ["Patatas", 0.5, "kg"], ["Aceite de oliva", 1, "botella"]],
-    ["Pocha la cebolla y la zanahoria con un poco de aceite.", "Añade las lentejas, el chorizo, la patata y agua.", "Cuece a fuego lento unos 40 minutos."]],
-  ["receta", "Tortilla", [["Huevos", 6, "ud"], ["Patatas", 1, "kg"], ["Cebollas", 0.5, "kg"], ["Aceite de oliva", 1, "botella"]],
-    ["Fríe despacio la patata y la cebolla.", "Mézclalas con el huevo batido.", "Cuaja en la sartén por los dos lados."]],
-  ["receta", "Macarrones", [["Macarrones", 1, "paquete"], ["Tomate frito", 1, "brick"], ["Carne picada", 1, "bandeja"], ["Queso", 1, "paquete"]],
-    ["Cuece los macarrones.", "Dora la carne y añade el tomate.", "Mezcla, cubre con queso y gratina."]]
+  ["lista", "Desayuno", [["Leche semidesnatada", 2, "litro"], ["Café", 1, "paquete"], ["Pan de molde", 1, "paquete"], ["Mantequilla", 1, "paquete"], ["Zumo", 1, "brick"], ["Yogures", 4, "ud"]]]
 ];
 
 /* ---------- Carga ---------- */
@@ -137,7 +142,6 @@ function cargarCatalogo() {
     const seccion = fila[4] || buscarEnDiccionario(fila[0]).seccion;
     const producto = crearProducto(fila[0], seccion, fila[1]);
     producto.tiendaHabitual = fila[2];
-    producto.precios = fila[3];
     producto.favorito = FAVORITOS_EJEMPLO.includes(producto.nombre);
     producto.vigilado = VIGILADOS_EJEMPLO.includes(producto.nombre);
   }
@@ -145,6 +149,10 @@ function cargarCatalogo() {
   productoPorNombre("Leche semidesnatada").codigos.push(CODIGOS_DEMO[0]);
   productoPorNombre("Café").codigos.push(CODIGOS_DEMO[1]);
   productoPorNombre("Detergente").codigos.push(CODIGOS_DEMO[2]);
+  /* Vinculados con los productos inventados de las ofertas de ejemplo */
+  productoPorNombre("Leche semidesnatada").enlacesExternos = { mercadona: "ejemplo-leche", dia: "ejemplo-leche" };
+  productoPorNombre("Huevos").enlacesExternos = { dia: "ejemplo-huevos" };
+  productoPorNombre("Rebuenas").enlacesExternos = { ahorramas: "ejemplo-rebuenas" };
 }
 
 function cargarPendientes() {
@@ -177,8 +185,61 @@ function cargarComprasYPlantillas() {
   }
   for (let i = 0; i < PLANTILLAS_EJEMPLO.length; i++) {
     const fila = PLANTILLAS_EJEMPLO[i];
-    datos.plantillas.push({ id: nuevoId(), tipo: fila[0], nombre: fila[1], lineas: lineasEjemplo(fila[2]), pasos: fila[3] || [] });
+    datos.plantillas.push({ id: nuevoId(), tipo: fila[0], nombre: fila[1], lineas: lineasEjemplo(fila[2]), pasos: [] });
   }
+}
+
+/* Precios inventados del catálogo, vistos en distintos días de la última semana y media */
+function cargarPreciosDeEjemplo() {
+  for (let i = 0; i < CATALOGO_EJEMPLO.length; i++) {
+    const producto = productoPorNombre(CATALOGO_EJEMPLO[i][0]);
+    const precios = CATALOGO_EJEMPLO[i][3];
+    const tiendas = Object.keys(precios);
+    for (let j = 0; j < tiendas.length; j++) {
+      anotarPrecio({
+        productoId: producto.id, tienda: tiendas[j], precio: precios[tiendas[j]], unidad: producto.unidad,
+        fecha: sumarDias(-1 - (i + j) % 9), origen: ORIGEN_MANO, formato: MARCA_EJEMPLO,
+        contenido: leerContenido(CONTENIDOS_EJEMPLO[producto.nombre])
+      });
+    }
+  }
+}
+
+function cargarOfertasDeEjemplo() {
+  for (let i = 0; i < OFERTAS_EJEMPLO.length; i++) {
+    const fila = OFERTAS_EJEMPLO[i];
+    guardarOferta({
+      id: null, productoId: productoPorNombre(fila[0]).id, tienda: fila[1], precio: fila[2], precioAntes: fila[3],
+      nombre: fila[4], contenido: leerContenido(fila[5]), condicion: MARCA_EJEMPLO, desde: null,
+      hasta: sumarDias(fila[6])
+    });
+  }
+}
+
+/* El menú de la semana que viene, ya preparado: [días desde su lunes, comida o cena, receta] */
+const MENU_DE_EJEMPLO = [
+  [0, "cena", "salmon-plancha-brocoli"], [1, "cena", "coliflor-ajada"], [2, "cena", "bacalao-tomate"],
+  [3, "cena", "crema-calabacin"], [4, "cena", "tofu-salteado-verduras"], [5, "comida", "lomo-pimientos"],
+  [6, "comida", "ensalada-lentejas"]
+];
+const PREFERENCIAS_DE_EJEMPLO = [
+  "pres:7000", "pers:4", "sano:equilibrada", "min:0", "super:comparar", "plan:lun.cena", "plan:mar.cena", "plan:mie.cena",
+  "plan:jue.cena", "plan:vie.cena", "plan:sab.comida", "plan:dom.comida", "aparato:fuego", "aparato:horno",
+  "aparato:microondas"
+];
+
+function cargarMenuDeEjemplo() {
+  const lunes = sumarDias(7 - (new Date(HOY).getDay() + 6) % 7);
+  datos.platos = [];
+  datos.recetasPropias = [];
+  for (let i = 0; i < MENU_DE_EJEMPLO.length; i++) {
+    const fila = MENU_DE_EJEMPLO[i];
+    datos.platos.push({ id: PREFIJO_PLATO + sumarDias(fila[0], lunes) + ":" + fila[1], valor: [fila[2], "p4"] });
+  }
+  datos.ajustesRecetas = [
+    { id: ID_PREFERENCIAS_DE_RECETAS, valor: PREFERENCIAS_DE_EJEMPLO.slice() },
+    { id: PREFIJO_SEMANA + lunes, valor: ["g:0", textoDeSuper(SUPER_COMPARAR)] }
+  ];
 }
 
 function cargarEjemplos() {
@@ -187,4 +248,7 @@ function cargarEjemplos() {
   cargarPendientes();
   cargarCasa();
   cargarComprasYPlantillas();
+  cargarPreciosDeEjemplo();
+  cargarOfertasDeEjemplo();
+  cargarMenuDeEjemplo();
 }

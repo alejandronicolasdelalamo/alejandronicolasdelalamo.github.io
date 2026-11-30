@@ -44,10 +44,10 @@ function abrirMenuCompra() {
   abrirMenu("menu-compra", "boton-menu-compra");
 }
 
-/* Una acción pulsada dentro de un menú lo cierra antes de ejecutarse */
+/* Una acción pulsada dentro de un menú lo cierra antes de ejecutarse, salvo en los que siguen abiertos */
 function cerrarMenuDe(elemento) {
   const menu = elemento.closest("dialog.menu[open]");
-  if (menu) { menu.close(); }
+  if (menu && !menu.hasAttribute("data-sigue-abierto")) { menu.close(); }
 }
 
 /*
@@ -56,6 +56,8 @@ function cerrarMenuDe(elemento) {
  */
 function alCerrarMenu(evento) {
   const disparador = document.querySelector('[aria-controls="' + evento.target.id + '"]');
+  /* Las que se abren desde una tarjeta no tienen un botón fijo: el foco lo devuelve el propio diálogo */
+  if (!disparador) { return; }
   disparador.setAttribute("aria-expanded", "false");
   if (!document.querySelector("dialog[open]") && estaDisponible(disparador)) {
     disparador.focus({ preventScroll: true });
@@ -65,6 +67,18 @@ function alCerrarMenu(evento) {
 /* El contenido tapa todo el menú: si el clic cae en el propio diálogo, es en el fondo */
 function alPulsarFondoMenu(evento) {
   if (evento.target === evento.currentTarget) { evento.currentTarget.close(); }
+}
+
+/* ---------- El aviso dentro de una hoja ---------- */
+/* Una hoja modal tapa lo de fuera: mientras está abierta, el aviso con su Deshacer vive dentro */
+function llevarAvisoA(contenedor) {
+  contenedor.appendChild(porId("zona-aviso"));
+}
+
+/* "close" llega tarde: si otra hoja abierta ya se lo ha llevado, no se le quita */
+function devolverAviso() {
+  const hoja = porId("zona-aviso").closest("dialog");
+  if (hoja && !hoja.open) { document.querySelector(".inferior").prepend(porId("zona-aviso")); }
 }
 
 /* ---------- Producto escrito a mano ---------- */
@@ -114,7 +128,7 @@ function guardarNuevo(evento) {
   producto.seccion = porId("nuevo-seccion").value;
   cerrarHoja("nuevo");
   if (ui.nuevo.codigo) {
-    producto.codigos.push(ui.nuevo.codigo);
+    asignarCodigo(producto, ui.nuevo.codigo);
     const linea = lineaPendiente(anadirPendiente(pedidoDe(producto)));
     terminarCambio();
     mostrarAviso("Añadido a la lista", [linea], copia);
@@ -159,7 +173,7 @@ function rellenarPrioridades(elegida) {
 /* Quién lo ha puesto en la lista y por qué: en la fila no cabe */
 function textoOrigen(pendiente) {
   if (pendiente.origen === "auto") { return "Apuntada sola porque quedaba poco"; }
-  return (pendiente.salidaId ? "Encargo de " : "Añadido por ") + pendiente.autor;
+  return (pendiente.salidaId ? "Encargo de " : "Añadido por ") + nombreDe(pendiente.autor);
 }
 
 function rellenarDatosPendiente(producto, pendiente) {
@@ -173,14 +187,41 @@ function rellenarDatosPendiente(producto, pendiente) {
   crearOpciones(porId("hoja-tienda"), tiendas, pendiente.tienda);
 }
 
+/* Compartidas: manda la del producto y se cambia al momento. Si no, la del borrador, hasta Guardar */
+function fotoVistaEnHoja(producto, compartidas) {
+  if (!compartidas) { return { imagen: ui.hoja.imagen, fotoFuente: ui.hoja.fotoFuente }; }
+  return { imagen: fotoNuestra(producto), fotoFuente: ui.hoja.fotoFuente };
+}
+
 function pintarFotoHoja() {
   const producto = productoPorId(ui.hoja.productoId);
-  const foto = fotoDe(ui.hoja);
+  if (!producto) { return; }
+  const compartidas = fotosCompartidas();
+  const vista = fotoVistaEnHoja(producto, compartidas);
+  const foto = fotoDe(vista);
   porId("hoja-miniatura").replaceChildren(crearMiniatura(porId("hoja-seccion").value, foto));
   porId("hoja-miniatura").setAttribute("role", "img");
   porId("hoja-miniatura").setAttribute("aria-label", (foto ? "Foto de " : "Icono de la sección de ") + producto.nombre);
-  porId("hoja-quitar-foto").hidden = !foto;
-  porId("hoja-atribucion").hidden = !usaFotoDeFuera(ui.hoja);
+  /* Sin foto, el hueco es el botón de añadirla */
+  porId("hoja-miniatura").hidden = compartidas && !foto;
+  porId("hoja-elegir-foto").hidden = compartidas;
+  porId("hoja-quitar-foto").hidden = compartidas ? !usaFotoDeFuera(vista) : !foto;
+  porId("hoja-atribucion").hidden = !usaFotoDeFuera(vista);
+  pintarBloqueDeFotoEnHoja(compartidas);
+}
+
+/* El mismo bloque mientras sea el mismo producto, para no perder el foco */
+function pintarBloqueDeFotoEnHoja(compartidas) {
+  const zona = porId("hoja-foto-familia");
+  const objetivo = { productoId: ui.hoja.productoId };
+  const bloque = zona.firstElementChild;
+  if (!compartidas) {
+    zona.replaceChildren();
+  } else if (!bloque || bloque.dataset.objetivo !== JSON.stringify(objetivo)) {
+    zona.replaceChildren(crearBloqueDeFoto(objetivo));
+  } else {
+    rellenarBloqueDeFoto(bloque);
+  }
 }
 
 /* La ficha trabaja sobre un borrador: nada cambia hasta pulsar Guardar */
@@ -194,7 +235,7 @@ function abrirHoja(producto, pendiente) {
     estimada: Boolean(existencia) && existencia.estimada,
     caducidadCambiada: false,
     otraFecha: false,
-    productoId: producto.id, imagen: producto.imagen, fotoFuente: producto.fotoFuente || null, fotoQuitada: false,
+    productoId: producto.id, imagen: producto.imagen, imagenInicial: producto.imagen, fotoFuente: producto.fotoFuente || null, fotoQuitada: false,
     pendienteId: pendiente ? pendiente.id : null,
     cantidad: pendiente ? pendiente.cantidad : null,
     tiendaInicial: pendiente ? pendiente.tienda : null,
@@ -215,14 +256,17 @@ function abrirHoja(producto, pendiente) {
   porId("hoja-pendiente").hidden = !pendiente;
   if (pendiente) { rellenarDatosPendiente(producto, pendiente); }
   crearOpciones(porId("hoja-seccion"), SECCIONES, producto.seccion);
-  crearOpciones(porId("hoja-ubicacion"), UBICACIONES, ui.hoja.ubicacionInicial);
+  /* Las opciones las pone pintarCaducidadHoja, porque dependen de la fecha */
+  porId("hoja-ubicacion").value = "";
   porId("hoja-seguir").checked = producto.seguirEnCasa;
   porId("hoja-zona-ubicacion").hidden = !producto.seguirEnCasa;
   rellenarCuentaHoja();
   porId("hoja-favorito").checked = producto.favorito;
   porId("hoja-vigilado").checked = producto.vigilado;
+  pintarPreciosDeHoja();
   ponerTexto(porId("hoja-nota"), "");
   porId("hoja-error-foto").hidden = true;
+  porId("hoja-copia-fotos").hidden = true;
   porId("hoja-archivo").value = "";
   pintarFotoHoja();
   pintarCaducidadHoja();
@@ -346,7 +390,9 @@ function guardarDatosCasa(producto) {
     const mover = ui.hoja.caducidadCambiada ? moverEnCasa : moverExistencia;
     mover(producto, ubicacion);
   }
-  if (ui.hoja.caducidadCambiada) { ponerCaducidad(existenciaDe(producto.id), ui.hoja.caduca, false); }
+  /* Mientras la ficha estaba abierta, la familia ha podido quitarlo de Casa */
+  const existencia = existenciaDe(producto.id);
+  if (ui.hoja.caducidadCambiada && existencia) { ponerCaducidad(existencia, ui.hoja.caduca, false); }
   return guardarCuenta(producto);
 }
 
@@ -373,6 +419,11 @@ function guardarNombre(producto, nombre) {
   };
 }
 
+function avisarDeQueYaNoEsta() {
+  renderizar();
+  mostrarAviso("Ya no está", ["La familia lo ha quitado mientras tanto."], null);
+}
+
 function guardarFicha() {
   const nombre = nombreEscrito();
   marcarError(porId("hoja-campo-nombre"), "hoja-error-nombre", !nombre);
@@ -380,10 +431,16 @@ function guardarFicha() {
     porId("hoja-campo-nombre").focus();
     return;
   }
+  if (!productoPorId(ui.hoja.productoId)) {
+    cerrarHoja("hoja");
+    avisarDeQueYaNoEsta();
+    return;
+  }
   const copia = iniciarCambio();
   const producto = productoPorId(ui.hoja.productoId);
   cerrarHoja("hoja");
-  producto.imagen = ui.hoja.imagen;
+  /* Sin tocarla no se escribe: mientras tanto puede haber pasado a la familia */
+  if (ui.hoja.imagen !== ui.hoja.imagenInicial) { producto.imagen = ui.hoja.imagen; }
   /* Solo se toca al quitarla: los productos que no la tienen se quedan sin el campo */
   if (ui.hoja.fotoQuitada && producto.fotoFuente) { producto.fotoFuente = null; }
   producto.seccion = porId("hoja-seccion").value;
@@ -411,9 +468,9 @@ function elegirFoto() {
   porId("hoja-archivo").click();
 }
 
-/* Primero se quita la propia; si no la hay, la de Open Food Facts */
+/* Primero se quita la propia; si no la hay (o las propias se comparten y van aparte), la de Open Food Facts */
 function quitarFoto() {
-  if (ui.hoja.imagen) {
+  if (ui.hoja.imagen && !fotosCompartidas()) {
     ui.hoja.imagen = null;
   } else {
     ui.hoja.fotoFuente = null;
@@ -430,11 +487,24 @@ async function alElegirArchivo() {
     const imagen = await abrirImagen(archivo);
     /* Se ignora si entretanto se ha abierto otra ficha */
     if (borrador !== ui.hoja) { return; }
-    borrador.imagen = crearFotoPropia(imagen);
+    const foto = crearFotoPropia(imagen);
+    if (!cabeFotoPropia(foto, productoPorId(borrador.productoId).imagen)) {
+      mostrarErrorDeFoto(AVISO_SIN_SITIO_PARA_FOTOS);
+      porId("hoja-copia-fotos").hidden = false;
+      return;
+    }
+    borrador.imagen = foto;
+    porId("hoja-error-foto").hidden = true;
+    porId("hoja-copia-fotos").hidden = true;
     pintarFotoHoja();
   } catch (error) {
-    porId("hoja-error-foto").hidden = false;
+    mostrarErrorDeFoto(error.message);
   }
+}
+
+function mostrarErrorDeFoto(texto) {
+  porId("hoja-error-foto").textContent = texto;
+  porId("hoja-error-foto").hidden = false;
 }
 
 /* ---------- Dictado simulado ---------- */

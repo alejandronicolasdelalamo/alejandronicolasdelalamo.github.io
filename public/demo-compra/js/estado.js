@@ -18,6 +18,20 @@ const datos = {
   /* Productos cuya sección o supermercado ha corregido el usuario: { id, productoId } */
   corregidos: [],
   plantillas: [],
+  /* Último precio visto de cada producto en cada súper */
+  precios: [],
+  ofertas: [],
+  /* Lo que la familia oculta o prefiere de las ofertas: { id, objetivo, clave, valor, autor, nombre } */
+  intereses: [],
+  /* Como mucho una: { id: "tarjetas", valor: [tarjetas de súper que tiene la familia] } */
+  tarjetas: [],
+  /* Como mucho uno: { id: "presupuesto", valor: céntimos al mes para toda la familia } */
+  presupuesto: [],
+  /* Como mucho una: { id: "recetas:favoritas", valor: [ids de receta] } */
+  recetasFavoritas: [],
+  platos: [],
+  ajustesRecetas: [],
+  recetasPropias: [],
   tiendas: []
 };
 
@@ -30,7 +44,19 @@ const ui = {
   sugerenciasAbiertas: false,
   pestana: "lista",
   pastilla: "favoritos",
-  seleccion: {},
+  /* Apartado de Ajustes abierto; null: la portada */
+  apartado: null,
+  /* Pestaña Precios: súper elegido, comparaciones a la vista y las hojas de oferta y de precio */
+  ofertasTienda: TODOS,
+  comparacionesVisibles: 20,
+  /* Cuántas ofertas de fuera se ven en cada sección, la oferta del menú abierto y el producto que se vincula */
+  verOfertas: {},
+  /* La búsqueda de Precios a la vista, o null. No se guarda */
+  busqueda: null,
+  externa: null,
+  vinculando: null,
+  oferta: null,
+  precio: null,
   plantillaAbierta: null,
   marcas: {},
   comprasAbiertas: {},
@@ -122,6 +148,18 @@ function terminarCambio() {
   renderizar();
 }
 
+/*
+ * En familia los productos creados no se borran (ver publicarDeshacer): si aquí se quitaran, volverían del
+ * servidor más tarde y mientras tanto se crearían otros con el mismo nombre
+ */
+function sinBorrarElCatalogo(operaciones) {
+  const resto = [];
+  for (let i = 0; i < operaciones.length; i++) {
+    if (operaciones[i].op !== "borrar" || operaciones[i].tipo !== "producto") { resto.push(operaciones[i]); }
+  }
+  return resto;
+}
+
 /* Aplica el inverso de lo que hizo el cambio, sin volver a evaluar la reposición */
 function deshacer() {
   const cambio = ui.deshacer;
@@ -129,7 +167,7 @@ function deshacer() {
   confirmarCambios();
   const frase = cambio.frase ? ("deshizo: " + cambio.frase).slice(0, MAXIMO_TEXTO_SERVIDOR) : null;
   ocultarAviso();
-  aplicar(datos, cambio.inversas);
+  aplicar(datos, estaSincronizado() ? sinBorrarElCatalogo(cambio.inversas) : cambio.inversas);
   if (estaSincronizado()) {
     publicarDeshacer(cambio, frase);
   } else {
@@ -217,12 +255,14 @@ function mostrarAviso(titulo, lineas, cambio, extras) {
   for (let i = 0; i < lineas.length; i++) {
     lista.appendChild(crear("li", "", lineas[i]));
   }
-  aviso.append(cabecera, lista);
+  const cuerpo = crear("div", "aviso-cuerpo");
+  cuerpo.appendChild(lista);
   if (extras) {
     for (let i = 0; i < extras.length; i++) {
-      aviso.appendChild(extras[i]);
+      cuerpo.appendChild(extras[i]);
     }
   }
+  aviso.append(cabecera, cuerpo);
   if (cambio) {
     aviso.appendChild(crearBoton("boton boton-acento boton-ancho", "deshacer", undefined, "Deshacer"));
   }

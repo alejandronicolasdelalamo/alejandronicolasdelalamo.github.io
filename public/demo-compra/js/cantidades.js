@@ -47,15 +47,27 @@ function porEncimaDelMinimo(existencia) {
   return Boolean(cuenta) && existencia.cantidad > cuenta.minimo;
 }
 
+/* Lo que vuelve a haber deja de constar como tirado */
+function olvidarTirado(existencia) {
+  if (existencia.tirado) { delete existencia.tirado; }
+}
+
+/* El estado de lo que no se cuenta */
+function ponerEstado(existencia, estado) {
+  existencia.estado = estado;
+  if (estado !== "acabado") { olvidarTirado(existencia); }
+}
+
 /* Coloca un estado sin disparar la reposición */
 function fijarEstado(existencia, estado) {
   const cuenta = cuentaDe(existencia);
   if (!cuenta) {
-    existencia.estado = estado;
+    ponerEstado(existencia, estado);
     return;
   }
   existencia.estado = null;
   existencia.cantidad = cantidadSegunEstado(cuenta, estado);
+  if (existencia.cantidad > 0) { olvidarTirado(existencia); }
   existencia.avisoArmado = porEncimaDelMinimo(existencia);
 }
 
@@ -111,7 +123,11 @@ function ponerCantidad(existencia, cantidad) {
   function cambiar() {
     existencia.cantidad = Math.max(0, redondear(cantidad));
     /* Lo que se ha acabado no tiene fecha */
-    if (existencia.cantidad === 0) { ponerCaducidad(existencia, null, false); }
+    if (existencia.cantidad === 0) {
+      ponerCaducidad(existencia, null, false);
+    } else {
+      olvidarTirado(existencia);
+    }
   }
   return vigilarMinimo(productoPorId(existencia.productoId), existencia, cambiar);
 }

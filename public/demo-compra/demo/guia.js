@@ -68,8 +68,13 @@
     porId(id).scrollIntoView({ block: "start" });
   }
 
-  function abrirBloque(id) {
+  function irAApartadoDeAjustes(apartado) {
     irA("ajustes");
+    abrirApartado(apartado);
+  }
+
+  function abrirBloque(id) {
+    irAApartadoDeAjustes(porId(id).closest(".apartado-ajustes").dataset.apartado);
     porId(id).open = true;
     ensenar(id);
   }
@@ -77,12 +82,6 @@
   function verCasa(vista) {
     irA("casa");
     cambiarVistaCasa(vista);
-  }
-
-  function verIdeas(pastilla) {
-    irA("ideas");
-    ui.plantillaAbierta = null;
-    elegirPastilla(pastilla);
   }
 
   function irALista() { irA("lista"); }
@@ -95,8 +94,14 @@
     ensenar("gastar-primero");
   }
 
-  function irAFavoritos() { verIdeas("favoritos"); }
-  function irAOfertas() { verIdeas("ofertas"); }
+  function irAFavoritos() {
+    irA("lista");
+    ui.pastilla = "favoritos";
+    abrirHabituales();
+  }
+
+  function irARecetas() { irA("recetas"); }
+  function irAPrecios() { irA("ofertas"); }
   function irAGastos() { irA("gastos"); }
 
   function irAlTiquePegado() {
@@ -127,7 +132,7 @@
   }
 
   function irASinCobertura() {
-    irA("ajustes");
+    irAApartadoDeAjustes("datos");
     porId("sin-cobertura").closest(".apartado").scrollIntoView({ block: "start" });
   }
 
@@ -144,7 +149,7 @@
   }
 
   function irACambiarUsuario() {
-    irA("ajustes");
+    irAApartadoDeAjustes("familia");
     if (porId("otros-usuarios").hidden) { alternarOtrosUsuarios(); }
     ensenar("zona-familia");
   }
@@ -158,7 +163,7 @@
   function irAlHistorial() { irA("ajustes"); abrirHistorial(); }
 
   function irAApariencia() {
-    irA("ajustes");
+    irAApartadoDeAjustes("aspecto");
     document.querySelector('input[name="tema"]').closest("fieldset").scrollIntoView({ block: "start" });
   }
 
@@ -168,8 +173,9 @@
     ["Modo compra", "La lista en grande para ir por el súper.", irAModoCompra],
     ["Casa y cocina", "Lo que hay, dibujado en la cocina o en lista.", irACocina],
     ["Caducidad", "Qué hay que gastar primero.", irACaducidad],
-    ["Ideas", "Favoritos, frecuentes, listas y recetas.", irAFavoritos],
-    ["Ofertas", "Ofertas de ejemplo de lo que vigilas.", irAOfertas],
+    ["La estrella de la lista", "Favoritos, frecuentes y listas, a un toque.", irAFavoritos],
+    ["Recetas", "Por apartados y con lo de casa, con precios de ejemplo.", irARecetas],
+    ["Precios", "Catálogo, ofertas y comparación, todo de ejemplo.", irAPrecios],
     ["Gastos", "Gasto del mes y compras hechas.", irAGastos],
     ["Tique pegado", "Ya va un texto de ejemplo: toca «Revisar texto».", irAlTiquePegado],
     ["Tique con foto", "Haz una foto o usa la de ejemplo.", irAlTiqueConFoto],
@@ -366,7 +372,7 @@
     );
     crearDialogo("demo-alta", "Alta y canjear invitación", [
       crear("p", "demo-rotulo", ROTULO),
-      crear("p", "separado", "Apunta el código (o usa la clave de alta «demo», o un código de recuperación) y entra como un móvil nuevo. «Reiniciar demo» lo deja todo como al principio."),
+      crear("p", "separado", "Apunta el código (o usa la clave de alta «demo», un código de recuperación o el código de familia «DEMO-FAMILIA-1») y entra como un móvil nuevo. «Reiniciar demo» lo deja todo como al principio."),
       botones
     ]);
   }
@@ -397,7 +403,7 @@
     respuesta.id = "demo-siri-respuesta";
     respuesta.setAttribute("role", "status");
     formulario.append(etiqueta, enviar, respuesta);
-    porId("siri-titulo").after(formulario);
+    porId("siri-titulo").closest(".hoja-cabecera").after(formulario);
   }
 
   /* La cámara y su permiso solo se piden al tocar este botón */
@@ -419,7 +425,7 @@
     for (let i = 0; i < ROTULOS.length; i++) {
       const destino = porId(ROTULOS[i][0]);
       const rotulo = crearRotulo(ROTULOS[i][1]);
-      const titulo = destino.querySelector(":scope > h2, :scope > summary");
+      const titulo = destino.querySelector(":scope > h2, :scope > summary, :scope > .hoja-cabecera");
       if (destino.id === "escaner-resultado") {
         /* El resultado se repinta entero: el rótulo va delante */
         destino.before(rotulo);

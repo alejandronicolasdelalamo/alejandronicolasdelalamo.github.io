@@ -16,7 +16,7 @@ const AVISO_CAMBIO_SIN_ACCESO = "Este móvil ya no tiene acceso.";
 
 /* Lo que diga el servidor manda sobre lo que hay guardado */
 function adoptarUsuario(usuario) {
-  if (!USUARIOS.includes(usuario) || usuario === sincro.sesion.usuario) { return; }
+  if (!esHueco(usuario) || usuario === sincro.sesion.usuario) { return; }
   sincro.sesion.usuario = usuario;
   ui.usuario = usuario;
   anotarGuardado(escribirGuardado(CLAVE_SESION, JSON.stringify(sincro.sesion)));
@@ -31,6 +31,7 @@ function marcarUsuarioPorConfirmar(pendiente) {
 async function confirmarUsuario() {
   const sesion = await pedirApi("GET", "/api/sesion");
   confirmarCambios();
+  adoptarFamilia(sesion);
   adoptarUsuario(sesion.usuario);
   marcarUsuarioPorConfirmar(false);
 }
@@ -65,6 +66,7 @@ async function pedirCambioDeUsuario(usuario) {
   marcarUsuarioPorConfirmar(true);
   try {
     const sesion = await pedirApi("POST", "/api/sesion/usuario", { usuario: usuario });
+    adoptarFamilia(sesion);
     adoptarUsuario(sesion.usuario);
     marcarUsuarioPorConfirmar(false);
   } catch (error) {

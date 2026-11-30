@@ -86,6 +86,16 @@ async function consultarEan(codigo) {
   }
 }
 
+/* La foto de Open Food Facts de ese código exacto, o null (también si no se puede consultar) */
+async function fotoFuenteDeCodigo(codigo) {
+  try {
+    const propuesta = await consultarEan(codigo);
+    return propuesta ? propuesta.fotoFuente : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 /* ---------- Guardar (sin DOM) ---------- */
 /* El que ya se llama así; si no, uno nuevo */
 function productoParaEleccion(eleccion) {
@@ -111,7 +121,7 @@ function ponerDatosElegidos(producto, eleccion) {
     recordarCorreccion(producto);
   }
   if (eleccion.codigo) { asignarCodigo(producto, eleccion.codigo); }
-  if (eleccion.fotoPropia) { producto.imagen = eleccion.fotoPropia; }
+  if (eleccion.fotoPropia && !fotosCompartidas()) { producto.imagen = eleccion.fotoPropia; }
   if (eleccion.fotoFuente && !producto.fotoFuente) { producto.fotoFuente = eleccion.fotoFuente; }
 }
 
@@ -138,6 +148,8 @@ function guardarProductoConfirmado(eleccion) {
   const pendiente = eleccion.destino === DESTINO_LISTA ? apuntarEleccion(producto, eleccion) : null;
   if (!pendiente) { meterEnCasa(producto, eleccion); }
   registrarCambio();
+  /* Después del lote: el producto llega al servidor antes que su foto */
+  if (eleccion.fotoPropia && fotosCompartidas()) { guardarFotoElegida({ productoId: producto.id }, eleccion.fotoPropia); }
   const titulo = pendiente ? "Añadido a la lista" : "Guardado en Casa";
   return { copia: copia, titulo: titulo, producto: producto, linea: pendiente ? lineaPendiente(pendiente) : lineaGuardado(producto) };
 }
@@ -176,14 +188,42 @@ function productoDeConfirmar() {
   return productoPorNombre(porId("confirmar-nombre").value.trim());
 }
 
+/* De qué se miraría la foto compartida: del producto que ya hay o del código leído */
+function objetivoDeConfirmar(conocido) {
+  if (conocido) { return { productoId: conocido.id }; }
+  return ui.confirmar.codigo ? { codigo: ui.confirmar.codigo } : null;
+}
+
+/* Con una compartida a la vista (y sin otra recién hecha) se cambia o se quita desde su bloque */
 function pintarFotoConfirmar() {
   const conocido = productoDeConfirmar();
-  const propia = ui.confirmar.fotoPropia || (conocido && conocido.imagen) || null;
+  const objetivo = objetivoDeConfirmar(conocido);
+  const compartida = !ui.confirmar.fotoPropia && objetivo !== null && claveVisible(objetivo) !== null;
+  const propia = ui.confirmar.fotoPropia || (compartida && urlCompartidaDe(objetivo)) ||
+    (conocido && conocido.imagen) || null;
   const fuente = ui.confirmar.fotoFuente || (conocido && conocido.fotoFuente) || null;
-  const foto = fotoDe({ imagen: propia, fotoFuente: fuente });
-  porId("confirmar-miniatura").replaceChildren(crearMiniatura(porId("confirmar-seccion").value, foto));
-  porId("confirmar-atribucion").hidden = !usaFotoDeFuera({ imagen: propia, fotoFuente: fuente });
+  const vista = { imagen: propia, fotoFuente: fuente };
+  porId("confirmar-miniatura").replaceChildren(crearMiniatura(porId("confirmar-seccion").value, fotoDe(vista)));
+  porId("confirmar-atribucion").hidden = !usaFotoDeFuera(vista);
   porId("confirmar-quitar-foto").hidden = !ui.confirmar.fotoPropia;
+  porId("confirmar-foto-familia").replaceChildren(...(compartida ? [crearBloqueDeFoto(objetivo)] : []));
+  ponerTexto(porId("confirmar-elegir-foto"), fotosCompartidas() ? "Añadir foto" : "Hacer/elegir foto mía");
+  pintarPeticionDeFoto(conocido, compartida || fotoDe(vista));
+  if (compartida) { porId("confirmar-elegir-foto").hidden = true; }
+}
+
+/* Tras un código, si no se va a ver ninguna foto, se pide */
+function pintarPeticionDeFoto(conocido, foto) {
+  const sobra = Boolean(conocido) && (tieneFoto(conocido) || noSePideFoto(conocido.id));
+  const pedir = Boolean(ui.confirmar.codigo) && !foto && !sobra && !ui.confirmar.fotoAplazada;
+  porId("confirmar-pedir-foto").hidden = !pedir;
+  porId("confirmar-elegir-foto").hidden = pedir;
+}
+
+function aplazarFotoConfirmar() {
+  ui.confirmar.fotoAplazada = true;
+  pintarFotoConfirmar();
+  porId("confirmar-elegir-foto").focus();
 }
 
 function pintarDestinoConfirmar() {
@@ -198,6 +238,11 @@ function pintarCoincidencia() {
   const conocido = productoDeConfirmar();
   porId("confirmar-existente").hidden = !conocido;
   porId("confirmar-existente").textContent = conocido ? "Ya tenéis «" + conocido.nombre + "»: se juntará con él." : "";
+}
+
+/* Con un código ya conocido se puede apuntar su precio sin guardar nada más */
+function pintarPrecioDeConfirmar() {
+  porId("confirmar-precio").hidden = !ui.confirmar.codigo || productoPorCodigo(ui.confirmar.codigo) === null;
 }
 
 /* Si el nombre ya es de un producto, se proponen sus datos */
@@ -235,6 +280,7 @@ function abrirConfirmar(propuesta, destino, nota) {
     codigo: propuesta.codigo, fotoPropia: propuesta.fotoPropia, fotoFuente: propuesta.fotoFuente, cantidad: 1
   };
   porId("confirmar-nombre").value = propuesta.nombre;
+  porId("confirmar-copia-fotos").hidden = true;
   marcarError(porId("confirmar-nombre"), "confirmar-error", false);
   const notas = [];
   if (propuesta.dudosa) { notas.push("No estoy seguro, revisa el nombre."); }
@@ -250,6 +296,7 @@ function abrirConfirmar(propuesta, destino, nota) {
   pintarCantidadConfirmar();
   pintarCoincidencia();
   pintarFotoConfirmar();
+  pintarPrecioDeConfirmar();
   porId("confirmar").showModal();
 }
 
@@ -274,7 +321,9 @@ function enviarConfirmacion(evento) {
   cerrarHoja("confirmar");
   const resultado = guardarProductoConfirmado(eleccion);
   renderizar();
-  mostrarAviso(resultado.titulo, [resultado.linea], resultado.copia);
+  const extras = eleccion.codigo ?
+    [crearBotonPrecioEscaneado("boton boton-borde boton-ancho", resultado.producto.id, eleccion.codigo)] : [];
+  mostrarAviso(resultado.titulo, [resultado.linea], resultado.copia, extras);
 }
 
 /* ---------- La foto propia dentro de la hoja ---------- */
@@ -282,13 +331,17 @@ function elegirFotoConfirmar() {
   porId("confirmar-archivo").click();
 }
 
+function hacerFotoConfirmar() {
+  porId("confirmar-camara").click();
+}
+
 function quitarFotoConfirmar() {
   ui.confirmar.fotoPropia = null;
   pintarFotoConfirmar();
 }
 
-async function alElegirFotoConfirmar() {
-  const campo = porId("confirmar-archivo");
+async function alElegirFotoConfirmar(evento) {
+  const campo = evento.target;
   const archivo = campo.files[0];
   if (!archivo) { return; }
   const borrador = ui.confirmar;
@@ -297,7 +350,14 @@ async function alElegirFotoConfirmar() {
     const imagen = await abrirImagen(archivo);
     /* Se ignora si entretanto se ha abierto otra hoja */
     if (borrador !== ui.confirmar) { return; }
-    borrador.fotoPropia = crearFotoPropia(imagen);
+    const foto = crearFotoPropia(imagen);
+    const conocido = productoDeConfirmar();
+    if (!cabeFotoNueva(foto, conocido && conocido.imagen)) {
+      porId("confirmar-nota").textContent = AVISO_SIN_SITIO_PARA_FOTOS;
+      porId("confirmar-copia-fotos").hidden = false;
+      return;
+    }
+    borrador.fotoPropia = foto;
     pintarFotoConfirmar();
   } catch (error) {
     porId("confirmar-nota").textContent = error.message;
@@ -349,6 +409,15 @@ function escribirAMano(destino) {
   abrirConfirmar(propuestaVacia(null), destino);
 }
 
+/* Pone en la propuesta la foto recién hecha; si no cabe, devuelve la nota que lo dice */
+function ponerFotoSiCabe(propuesta, imagen) {
+  if (propuesta.fotoFuente) { return undefined; }
+  const foto = crearFotoPropia(imagen);
+  if (!cabeFotoNueva(foto, null)) { return AVISO_SIN_SITIO_PARA_FOTOS; }
+  propuesta.fotoPropia = foto;
+  return undefined;
+}
+
 async function alElegirFotoDeProducto() {
   const archivo = porId("producto-archivo").files[0];
   const pedida = ui.fotoPedida;
@@ -362,8 +431,7 @@ async function alElegirFotoDeProducto() {
     leida.codigo = leida.codigo || pedida.codigo;
     const propuesta = await completarConEan(leida);
     propuesta.codigo = propuesta.codigo || pedida.codigo;
-    if (!propuesta.fotoFuente) { propuesta.fotoPropia = crearFotoPropia(imagen); }
-    abrirConfirmar(propuesta, pedida.destino);
+    abrirConfirmar(propuesta, pedida.destino, ponerFotoSiCabe(propuesta, imagen));
   } catch (error) {
     avisarFotoFallida(error.message, pedida);
   }

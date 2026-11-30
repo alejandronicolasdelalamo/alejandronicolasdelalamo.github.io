@@ -48,6 +48,14 @@ function textoDecimal(numero) {
   return numero === null ? "" : String(numero).replace(".", ",");
 }
 
+/* Al salir de un importe escrito a mano, "7,2" queda como "7,20" */
+function completarDecimales(evento) {
+  const campo = evento.target;
+  if (campo.id !== "tique-total" && campo.dataset.campo !== "importe") { return; }
+  const importe = leerImporte(campo.value);
+  if (importe !== null && !Number.isNaN(importe)) { campo.value = textoDeImporte(importe); }
+}
+
 /* Devuelve NaN si no es un número positivo */
 function leerCantidadEscrita(texto) {
   const limpio = texto.trim().replace(",", ".");
@@ -103,6 +111,45 @@ function crearSelectorDeUnidad(linea) {
   return selector;
 }
 
+/* Cuánto trae cada unidad: no hace falta en lo que se vende por kilos o litros */
+function crearCampoContenido(indice) {
+  const campo = crearCampoTexto("", false);
+  campo.placeholder = "6x1 l, 500 g, 12 ud";
+  return marcarCampoDeLinea(campo, indice, "contenido", "Contenido de cada una (opcional)");
+}
+
+function textoPrecioDeLinea(linea, producto) {
+  const precio = precioDeLineaDeTique(linea);
+  if (precio === null) { return "Sin precio"; }
+  const contenido = contenidoDePrecio(linea.unidad, contenidoDeLineaDeTique(linea, producto, ui.tique.tienda));
+  const partes = [textoPrecioDeVenta(precio, linea.unidad)];
+  if (contenido && !vendidoPorMedida(linea.unidad)) { partes.push(textoPorMedida(precio, contenido)); }
+  if (linea.descuento > 0) { partes.push("con " + formatearPrecio(linea.descuento) + " de descuento"); }
+  return partes.join(" · ");
+}
+
+/* El precio y el contenido propuesto cambian con la cantidad, el producto o el súper */
+function pintarPreciosDeLineas() {
+  for (let i = 0; i < ui.tique.lineas.length; i++) {
+    const linea = ui.tique.lineas[i];
+    const producto = productoDeLinea(linea) || null;
+    porId("tique-precio-" + i).textContent = textoPrecioDeLinea(linea, producto);
+    const campo = controlDeLinea(i, "contenido");
+    campo.closest("label").hidden = vendidoPorMedida(linea.unidad);
+    if (linea.contenidoEscrito === null) {
+      campo.value = textoContenido(contenidoDeLineaDeTique(linea, producto, ui.tique.tienda));
+    }
+  }
+}
+
+function pintarPreciosPorGuardar() {
+  const total = totalDePreciosDeTique(ui.tique);
+  const inicio = total === 1 ? "Se guardará 1 precio" : "Se guardarán " + total + " precios";
+  porId("tique-precios").textContent = inicio + " de " + ui.tique.tienda + " del " + diaYMesDe(ui.tique.fecha) + ".";
+  if (ui.tique.localidad === null) { porId("tique-localidad").value = ultimaLocalidad(ui.tique.tienda); }
+  porId("tique-marca").replaceChildren(crearLineaConMarca("div", ui.tique.tienda, false));
+}
+
 function crearFilaDeTique(linea, indice, productos) {
   const fila = crear("li", "linea-tique");
   const cabecera = crear("p", "linea-tique-texto", linea.original);
@@ -115,11 +162,15 @@ function crearFilaDeTique(linea, indice, productos) {
   medida.append(
     marcarCampoDeLinea(crearCampoTexto(textoDecimal(linea.cantidad), true), indice, "cantidad", "Cantidad"),
     marcarCampoDeLinea(crearSelectorDeUnidad(linea), indice, "unidad", "Unidad"),
-    marcarCampoDeLinea(crearCampoTexto(textoDecimal(linea.importe), true), indice, "importe", "Importe €")
+    marcarCampoDeLinea(crearCampoTexto(textoDeImporte(linea.importe), true), indice, "importe", "Importe €")
   );
+  const precio = crear("p", "meta separado");
+  precio.id = "tique-precio-" + indice;
   fila.append(
     cabecera, crearInterruptorDeLinea(indice, "incluir", "Incluir", linea.incluir),
-    marcarCampoDeLinea(selector, indice, "producto", "Producto"), nombre, medida,
+    marcarCampoDeLinea(selector, indice, "producto", "Producto"), nombre, medida, precio,
+    crearCampoContenido(indice),
+    crearInterruptorDeLinea(indice, "guardarPrecio", "Guardar precio", linea.guardarPrecio),
     crearInterruptorDeLinea(indice, "aCasa", "A casa", linea.aCasa)
   );
   return fila;
@@ -162,14 +213,48 @@ function pintarTotalesDeTique() {
   const leido = ui.tique.total === null ? "Sin total leído. " :
     "Total del tique: " + formatearPrecio(ui.tique.total) + ". ";
   porId("tique-cuadre").textContent = leido + suma + (totalCuadra(ui.tique) ? "" : ". No cuadra: revisa las líneas.");
-  porId("tique-cuadre").className = totalCuadra(ui.tique) ? "meta" : "nota-memoria";
+  porId("tique-cuadre").className = totalCuadra(ui.tique) ? "meta separado" : "nota-memoria";
   const repetido = esTiqueRepetido(ui.tique);
   porId("tique-repetido").hidden = !repetido;
   porId("tique-guardar").textContent = repetido ? "Guardar igualmente" : "Guardar compra";
-  porId("tique-guardar").disabled = lineasParaGuardar(ui.tique).length === 0;
+  const sinContestar = pintarMismaCompra();
+  porId("tique-guardar").disabled = lineasParaGuardar(ui.tique).length === 0 || sinContestar;
+}
+
+function textoDeGastoDeReceta(gasto) {
+  const receta = recetaPorId(gasto.marca.receta);
+  return (receta ? receta.nombre : "Una receta") + " (" + formatearPrecio(gasto.compra.ticket || 0) + ")";
+}
+
+/*
+ * Si ese día y en ese súper ya hay un gasto apuntado al cocinar, hay que decir si es esta compra. Devuelve
+ * true mientras no se conteste
+ */
+function pintarMismaCompra() {
+  const gastos = gastosDeRecetaDe(ui.tique.fecha, ui.tique.tienda);
+  porId("tique-misma").hidden = gastos.length === 0;
+  if (gastos.length === 0) { return false; }
+  const textos = [];
+  for (let i = 0; i < gastos.length; i++) {
+    textos.push(textoDeGastoDeReceta(gastos[i]));
+  }
+  porId("tique-misma-texto").textContent = "Al cocinar ya apuntasteis " + textos.join(" y ") +
+    ". ¿Es esta misma compra?";
+  const botones = porId("tique-misma").querySelectorAll("button");
+  for (let i = 0; i < botones.length; i++) {
+    botones[i].setAttribute("aria-pressed", String(botones[i].dataset.valor === ui.tique.mismaCompra));
+  }
+  return !ui.tique.mismaCompra;
+}
+
+function responderMismaCompra(respuesta) {
+  ui.tique.mismaCompra = respuesta;
+  pintarTotalesDeTique();
 }
 
 function pintarResumenTique() {
+  pintarPreciosDeLineas();
+  pintarPreciosPorGuardar();
   pintarTotalesDeTique();
   pintarDeTuLista();
 }
@@ -183,7 +268,7 @@ function revisarTique(revision) {
   }
   crearOpciones(porId("tique-tienda"), tiendas, revision.tienda);
   porId("tique-fecha").value = revision.fecha;
-  porId("tique-total").value = textoDecimal(revision.total);
+  porId("tique-total").value = textoDeImporte(revision.total);
   porId("tique-error").hidden = true;
   porId("tique-incompleto").hidden = !revision.incompleto;
   pintarLineasDeTique();
@@ -191,7 +276,11 @@ function revisarTique(revision) {
   porId("tique").showModal();
 }
 
-function alCambiarCabeceraDeTique() {
+function alCambiarCabeceraDeTique(evento) {
+  if (evento.target.id === "tique-localidad") {
+    ui.tique.localidad = evento.target.value;
+    return;
+  }
   ui.tique.tienda = porId("tique-tienda").value;
   ui.tique.fecha = porId("tique-fecha").value || textoDeFecha(HOY);
   const total = leerImporte(porId("tique-total").value);
@@ -216,7 +305,17 @@ function alElegirProductoDeLinea(linea, indice, id) {
   unidad.replaceChildren(...crearSelectorDeUnidad(linea).children);
   unidad.value = linea.unidad;
   controlDeLinea(indice, "nombre").closest("label").hidden = id !== VALOR_NUEVO;
-  if (id !== VALOR_NUEVO) { incluirLinea(linea, indice); }
+  if (id === VALOR_NUEVO) { return; }
+  incluirLinea(linea, indice);
+  linea.guardarPrecio = linea.importe > 0;
+  controlDeLinea(indice, "guardarPrecio").checked = linea.guardarPrecio;
+}
+
+/* Vacío es "no se sabe"; lo que no se entiende se marca */
+function ponerContenidoDeLinea(linea, control) {
+  linea.contenidoEscrito = control.value;
+  const mal = control.value.trim() !== "" && !leerContenido(control.value);
+  control.setAttribute("aria-invalid", String(mal));
 }
 
 function ponerCampoDeLinea(linea, indice, control) {
@@ -226,8 +325,10 @@ function ponerCampoDeLinea(linea, indice, control) {
   } else if (campo === "nombre") {
     linea.nombre = control.value.slice(0, MAXIMO_NOMBRE);
     incluirLinea(linea, indice);
-  } else if (campo === "incluir" || campo === "aCasa") {
+  } else if (campo === "incluir" || campo === "aCasa" || campo === "guardarPrecio") {
     linea[campo] = control.checked;
+  } else if (campo === "contenido") {
+    ponerContenidoDeLinea(linea, control);
   } else if (campo === "unidad") {
     linea.unidad = control.value;
   } else {
@@ -284,4 +385,5 @@ function enviarTique(evento) {
   ui.guardadosEnCasa = resultado.guardados;
   renderizar();
   avisarTiqueGuardado(resultado);
+  pedirFotosTrasTique(resultado.productos);
 }

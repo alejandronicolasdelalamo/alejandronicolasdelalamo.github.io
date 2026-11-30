@@ -1,0 +1,147 @@
+/* Pestaña Precios: filas, comparación, buscador y hojas. Los tokens y los componentes están en estilos.css */
+
+.aviso-ejemplo { padding: 4px 10px; margin-bottom: 8px; border-radius: var(--radio-control); background: var(--acento); color: var(--sobre-acento); font-size: var(--letra-secundaria); font-weight: 600; text-align: center; }
+.comparaciones, .comparaciones ul, .folletos { list-style: none; }
+
+/* Arriba: el único buscador y "Filtros" */
+.ofertas-barra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ofertas-buscador { display: flex; align-items: center; flex: 1 1 9rem; min-width: 0; background: var(--superficie); border: 1px solid var(--borde-control); border-radius: var(--radio-control); }
+/* El marco de foco es del campo entero: dentro no se dibuja otra caja */
+.ofertas-buscador:focus-within { outline: 3px solid var(--foco); outline-offset: -1px; border-color: var(--foco); }
+.ofertas-buscador .campo { background: transparent; border: 0; padding-inline: 2px; scroll-margin-top: 8px; -webkit-appearance: none; appearance: none; }
+.ofertas-buscador .campo:focus-visible { outline: none; }
+/* La X es el botón de la app: sobra la que pone el navegador */
+.ofertas-buscador .campo::-webkit-search-cancel-button { display: none; }
+/* Con el teclado físico, en la lupa o la X se marca solo el botón, para saber cuál se va a pulsar */
+.ofertas-buscador:has(.boton:focus-visible) { outline: none; border-color: var(--borde-control); }
+.ofertas-buscador .boton:focus-visible { outline-offset: -3px; }
+#boton-filtros { position: relative; flex: 0 0 auto; padding-inline: 12px; }
+/* Mientras se escribe, "Filtros" se queda en su icono (el nombre se sigue leyendo) y el número va en la esquina */
+.ofertas-barra:has(.ofertas-buscador:focus-within) { flex-wrap: nowrap; }
+.ofertas-barra:has(.ofertas-buscador:focus-within) #boton-filtros { width: 48px; padding-inline: 0; }
+.ofertas-barra:has(.ofertas-buscador:focus-within) .boton-filtros-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ofertas-barra:has(.ofertas-buscador:focus-within) .ficha-total { position: absolute; top: -6px; right: -4px; min-width: 22px; padding-inline: 3px; font-size: 15px; line-height: 20px; }
+/* Lo que está filtrando, a la vista en las tres pestañas: el logo del súper sale aquí una sola vez */
+.filtro-activo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 8px; }
+.filtro-activo-texto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Para ti y Todas, en fichas: debajo del control principal no hace falta otra barra igual */
+.ofertas-pestanas { display: flex; gap: 8px; margin-bottom: 10px; }
+.ofertas-pestanas .ficha { flex: 1; justify-content: center; }
+/* Con letra grande los tres segmentos se reparten según su texto */
+#precios-vistas .segmento { padding-inline: 2px; }
+
+/* Catálogo de precios normales */
+.catalogo-titulo { margin-bottom: 8px; }
+.catalogo-elegir .fila-compacta-meta { margin-top: 4px; }
+/* Hoja de Filtros */
+#filtros-de-catalogo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.catalogo-categorias { display: flex; flex-wrap: wrap; gap: 8px; }
+#catalogo-buscar-en-todos { margin-bottom: 8px; overflow-wrap: anywhere; }
+.catalogo-pie { margin-top: 12px; color: var(--texto-suave); font-size: var(--letra-secundaria); text-align: center; }
+
+/* Fila de oferta: el nombre en dos líneas como mucho; entero, en el detalle */
+.oferta-fila { padding-left: 12px; }
+.oferta-fila .fila-compacta-nombre { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }
+.oferta-fila .fila-compacta-meta { margin-top: 4px; }
+.oferta-fila .fila-compacta-meta:empty { display: none; }
+/* Lo antiguo o sin calcular va suave, además de llevar "≈" */
+.precio-dudoso .fila-compacta-importe, .precio-dudoso .fila-compacta-unidad { color: var(--texto-suave); }
+.etiqueta.etiqueta-promo { white-space: nowrap; }
+
+/* Fotos de producto: el hueco mide lo mismo con foto o sin ella (el lado lo pone el código) */
+.foto-producto { flex-shrink: 0; border-radius: 10px; }
+/* Las fotos vienen sobre blanco: con el tema oscuro se quedan en su recuadro */
+img.foto-producto { object-fit: contain; background: rgb(255, 255, 255); }
+.foto-reserva { display: flex; align-items: center; justify-content: center; border: 1px solid var(--linea); color: var(--texto-suave); }
+.foto-reserva svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.oferta-fila:has(.foto-producto) { padding-left: 8px; }
+/* La foto estrecha el nombre, y la fila ya es más alta: cabe una línea más */
+.oferta-fila .foto-producto + .fila-compacta-cuerpo .fila-compacta-nombre { -webkit-line-clamp: 3; }
+:root[data-letra="grande"] .oferta-fila .foto-producto + .fila-compacta-cuerpo { flex-basis: calc(100% - 86px); }
+/* En las hojas la foto va a la izquierda y todo lo demás a su derecha */
+.fila-comparada.con-foto, .oculta.con-foto { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: start; gap: 0 10px; }
+.con-foto > * { grid-column: 2; justify-self: start; margin-top: 2px; }
+.con-foto > .foto-producto { grid-column: 1; grid-row: 1 / span 6; margin-top: 0; }
+/* En el detalle, grande; al tocarla, a todo el ancho */
+.foto-detalle { display: flex; justify-content: center; width: 100%; margin-top: 8px; }
+.foto-detalle[aria-pressed="true"] img.foto-producto { width: 100%; height: auto; aspect-ratio: 1; }
+
+/* Filas de solo texto al final de Todas */
+.fila-texto { display: block; width: 100%; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--linea); font-weight: 600; text-align: left; }
+.folletos-titulo { margin-top: 20px; }
+.folletos li { margin-top: 8px; }
+.folleto { justify-content: flex-start; }
+
+/* Comparar precios */
+.comparacion { margin-bottom: 10px; padding: 4px 8px 8px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio-fila); overflow-wrap: anywhere; }
+.comparacion .enlace { display: flex; align-items: center; width: 100%; min-height: 48px; font-size: 1.1rem; }
+.fila-precio { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 4px 0 4px 4px; border-top: 1px solid var(--linea); text-align: left; }
+.precios-comparados .mas-barato .fila-precio { background: var(--en-carro); border-radius: 10px; }
+.precios-comparados .rotulo-barato { display: inline-block; border-color: var(--bien); color: var(--bien); }
+.fila-precio-nombre { display: block; line-height: 1.25; }
+.fila-precio-medida { color: var(--texto); font-weight: 600; }
+
+/* Parecidos: aparte de la comparación, con borde discontinuo */
+.parecidos { margin-top: 8px; }
+.parecidos h4 { margin-bottom: 6px; font-size: 1rem; }
+.parecidos .oferta-fila { border-style: dashed; border-color: var(--borde-control); }
+.parecido-usar { width: 100%; margin-top: 4px; }
+
+/* Hoja con todo el detalle de una comparación */
+.fila-comparada { padding: 6px 0; border-top: 1px solid var(--linea); }
+.fila-comparada.mas-barato { margin-bottom: 4px; padding: 8px; border: 2px solid var(--primario); border-radius: 10px; background: var(--en-carro); }
+.fila-comparada.mas-barato .precio { font-size: 1.35rem; }
+.rotulo-barato { display: block; font-weight: 600; }
+.fila-comparada-precio { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.precio { font-weight: 600; white-space: nowrap; }
+.oferta-condicion { font-weight: 600; }
+/* Los precios antiguos van en gris, y además lo dice el texto */
+.precio-antiguo, .precio-antiguo .nombre { color: var(--texto-suave); }
+.precio-antiguo .marca-tienda { filter: grayscale(1); }
+/* El precio de OpenCesta en la comparación se distingue de lo que ha visto la familia */
+.fila-externa { padding-left: 8px; border-left: 4px dashed var(--borde-control); }
+
+/* "Precios vistos" de la ficha de producto */
+.precios-vistos .info { font-weight: 400; }
+.precios-vistos:empty { display: none; }
+
+/* Hoja de detalle */
+.detalle-resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }
+.detalle-texto { margin-bottom: 6px; overflow-wrap: anywhere; }
+
+/* Buscador */
+.busqueda-resumen { margin-bottom: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.busqueda-aviso { margin-bottom: 8px; color: var(--texto-suave); font-size: var(--letra-secundaria); overflow-wrap: anywhere; }
+.externo-seccion { margin-bottom: 14px; }
+.externo-seccion h2, .externo-cadena { margin-bottom: 6px; font-size: 1.1rem; }
+.externo-cadena { margin-top: 10px; }
+#busqueda-piezas > .boton { margin-bottom: 8px; overflow-wrap: anywhere; }
+
+/* Ocultadas, vincular y comparar */
+.columna-botones { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.oculta { padding: 8px 0; border-top: 1px solid var(--linea); overflow-wrap: anywhere; }
+.oculta .boton { margin-top: 6px; }
+#comparar-oferta-filas, #vincular-enlaces, #vincular-resultados, #ocultadas-lista { list-style: none; margin-top: 8px; }
+
+/* En la hoja de Filtros, los súper en rejilla */
+#ofertas-tiendas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+#ofertas-tiendas .ficha { justify-content: center; min-height: 52px; padding-inline: 6px; }
+
+/* Hoja de equivalentes: un bloque por súper */
+.equivalentes-resumen { padding: 6px 10px; border: 2px solid var(--primario); border-radius: 10px; background: var(--en-carro); overflow-wrap: anywhere; }
+.equivalentes-resumen .meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.equivalentes-super { margin-top: 8px; padding-top: 6px; border-top: 3px solid var(--linea); }
+.equivalentes-titulo { margin-top: 8px; font-size: 1.1rem; }
+.equivalentes-grupo { margin: 4px 0 0; font-size: var(--letra-secundaria); color: var(--texto-suave); }
+/* Filas compactas: foto, nombre y precios, y un solo botón para corregir */
+.simple .equivalente-fila { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 56px; padding: 4px 6px; }
+.simple .equivalente-fila.mas-barato { background: var(--en-carro); box-shadow: inset 3px 0 0 var(--primario); }
+.equivalente-foto { width: 44px; }
+.equivalente-textos { display: flex; flex-direction: column; overflow-wrap: anywhere; line-height: 1.25; }
+.equivalente-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; font-size: var(--letra-secundaria); }
+.equivalente-precios { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: var(--letra-secundaria); }
+.equivalente-textos .rotulo-barato { align-self: flex-start; margin: 0; font-size: var(--letra-secundaria); }
+.equivalente-fila .boton-icono { width: 48px; min-height: 48px; padding: 0; }
+.equivalentes-sin-catalogo { margin-top: 16px; }
+#comparar-oferta-filas > li { padding: 8px 10px; }

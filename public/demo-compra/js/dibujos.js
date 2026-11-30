@@ -19,6 +19,8 @@ const DIBUJOS_PRODUCTO = [
   ["zanahoria", "zanahoria", "#EE7D1E", "#3F8F2C"],
   ["fresa", "fresa", "#E0293B", "#3F8F2C"],
   ["lechuga", "lechuga", "#7DBB3C", "#B9DC6F"],
+  ["coliflor", "lechuga", "#7DBB3C", "#F4EFD8"],
+  ["brocoli", "lechuga", "#2F6B2A", "#5E9B3A"],
   ["aguacate", "aguacate", "#3F5E22", "#D5DE7E"],
   ["sandia", "fruta", "#2F7D38", "#9CCB4A"],
   ["melon", "fruta", "#D9C65A", "#6E8F2C"],
@@ -36,6 +38,9 @@ const DIBUJOS_PRODUCTO = [
   ["mantequilla", "pastilla", "#F5DC6E", "#2E7D4F"],
   ["nata", "brik", "#F7F9FB", "#C2453B"],
   ["crema", "brik", "#FBF3DE", "#B88A3C"],
+  ["merluza", "pescado", "#9FB7C6", "#E7F0F4"],
+  ["salmon", "pescado", "#EC8A6A", "#F8C3AC"],
+  ["bacalao", "pescado", "#C9B994", "#F1E8D0"],
   ["pollo", "bandeja", "#F2B7A0", "#F4F6F7"],
   ["carne picada", "bandeja", "#C4473F", "#2F3437"],
   ["ternera", "bandeja", "#A93630", "#F4F6F7"],
@@ -107,6 +112,23 @@ const DIBUJOS_PRODUCTO = [
   ["carbon", "saco", "#3A3E42", "#E8671C"]
 ];
 
+/* El dibujo y el color de cada categoría de receta (categoriaDeReceta, en recetas-calculo.js) */
+const DIBUJOS_DE_CATEGORIA = {
+  pescado: { forma: "pescado", color1: "#6F9DB8", color2: "#E7F0F4" },
+  ave: { forma: "muslo", color1: "#D08A32", color2: "#F4EBDD" },
+  cerdo: { forma: "bandeja", color1: "#E28C84", color2: "#F4F6F7" },
+  ternera: { forma: "bandeja", color1: "#A93630", color2: "#F4F6F7" },
+  embutido: { forma: "embutido", color1: "#E4857A", color2: "#FCE3DA" },
+  legumbre: { forma: "legumbres", color1: "#B5532F", color2: "#A97434" },
+  huevo: { forma: "huevera", color1: "#B9A184", color2: "#F2D7B0" },
+  verdura: { forma: "lechuga", color1: "#7DBB3C", color2: "#B9DC6F" },
+  pasta: { forma: "platoPasta", color1: "#2D68AE", color2: "#F2C14E" },
+  arroz: { forma: "cuencoArroz", color1: "#3E7D5A", color2: "#F6EFD6" },
+  pizza: { forma: "pizza", color1: "#D89A45", color2: "#F6CF5B" },
+  pan: { forma: "barra", color1: "#D18F45", color2: "#F3D69A" },
+  dulce: { forma: "bollo", color1: "#D9A04A", color2: "#F5DDA6" }
+};
+
 /* Cuando el nombre no dice nada, manda la sección */
 const FORMA_SECCION = {
   fruta: { forma: "fruta", color1: "#E8742C", color2: "#3F8F2C" },
@@ -131,7 +153,8 @@ function dibujoDe(producto) {
   let mejorLongitud = 0;
   for (let i = 0; i < DIBUJOS_PRODUCTO.length; i++) {
     const clave = DIBUJOS_PRODUCTO[i][0];
-    if (clave.length > mejorLongitud && patronPalabras(clave).test(nombre)) {
+    /* Descarte rápido antes de montar el patrón: se pinta una miniatura por producto */
+    if (clave.length > mejorLongitud && nombre.includes(clave.split(" ")[0]) && patronPalabras(clave).test(nombre)) {
       mejor = DIBUJOS_PRODUCTO[i];
       mejorLongitud = clave.length;
     }
@@ -906,6 +929,61 @@ function dibujarFruta(svg, d) {
   pieza(svg, "M33 35q-7-12-19-7 7 12 19 7z", d.color2);
 }
 
+function dibujarPescado(svg, d) {
+  pieza(svg, "M42 58l18-14q-6 14 0 28z", d.color1);
+  pieza(svg, "M3 58q10-19 28-19 13 0 20 19-7 18-20 18Q13 76 3 58z", d.color1, "esfera");
+  mancha(svg, "M7 62q10 11 24 11 11 0 17-11-14 5-24 4T7 62z", d.color2, 0.9);
+  raya(svg, "M21 45q8 13 0 26M31 52q4 5 0 10M38 50q4 5 0 10M31 63q4 4 0 8", "#1F3642", 1, 0.35);
+  mancha(svg, ovalo(13, 54, 2.800, 2.800), "#FFFFFF");
+  mancha(svg, ovalo(13, 54, 1.500, 1.500), TINTA);
+  pieza(svg, "M25 40q8-11 18 1-9-2-18-1z", d.color1);
+}
+
+/* Un muslo: la carne arriba a la derecha y el hueso asomando abajo */
+function dibujarMuslo(svg, d) {
+  raya(svg, "M24 62L13 71", d.color2, 6);
+  mancha(svg, ovalo(10, 70, 4.200, 4.200), d.color2);
+  mancha(svg, ovalo(14, 73, 3.600, 3.600), d.color2);
+  pieza(svg, "M20 62q-2-6 6-12 8-18 23-15 14 4 11 20-3 17-21 17-6 8-14 4t-5-14z", d.color1, "esfera");
+  salpicar(svg, [41, 52, 15, 13], 20, 0.7, "#6E3A0C", 0.35);
+  brillo(svg, "M31 48q5-11 17-10-10 4-13 14z", 0.5);
+}
+
+/* El montón de comida, lo que lo distingue y el cuenco por delante */
+function dibujarCuenco(svg, d, adornar) {
+  pieza(svg, "M9 56q3-17 23-17t23 17z", d.color2, "esfera");
+  adornar(svg);
+  pieza(svg, "M5 54h54q-2 17-15 21-12 3-24 0Q7 71 5 54z", d.color1, "cilindro");
+  raya(svg, "M6 55h52", "#FFFFFF", 1.500, 0.5);
+}
+
+function ponerLegumbres(svg) {
+  salpicar(svg, [32, 49, 18, 6], 30, 2, "#6B3F14", 0.85);
+  salpicar(svg, [30, 48, 15, 5], 12, 1.400, "#E0B25C");
+}
+
+function ponerPasta(svg) {
+  raya(svg, "M14 52q8-12 16-3t18-2M18 47q8-9 15-1t16 4M24 44q8-6 16 2M15 54q10-5 18 0t17-1", "#C98A12", 1.800);
+  salpicar(svg, [32, 47, 11, 5], 7, 1.700, "#C23B22");
+}
+
+function ponerArroz(svg) {
+  salpicar(svg, [32, 49, 18, 7], 45, 1, "#B9A877", 0.7);
+  salpicar(svg, [32, 48, 12, 5], 8, 1.300, "#4F8230");
+}
+
+function dibujarLegumbres(svg, d) {
+  dibujarCuenco(svg, d, ponerLegumbres);
+}
+
+function dibujarPlatoDePasta(svg, d) {
+  dibujarCuenco(svg, d, ponerPasta);
+}
+
+function dibujarCuencoDeArroz(svg, d) {
+  dibujarCuenco(svg, d, ponerArroz);
+}
+
 /* ---------- Registro de formas ---------- */
 const FORMAS = {
   brik: dibujarBrik, botella: dibujarBotella, botellaVino: dibujarBotellaVino, botellaAgua: dibujarBotellaAgua,
@@ -917,7 +995,8 @@ const FORMAS = {
   spray: dibujarSpray, cepillo: dibujarCepillo, frasco: dibujarFrasco, cajaMedicina: dibujarCajaMedicina, saco: dibujarSaco,
   manzana: dibujarManzana, platano: dibujarPlatano, citrico: dibujarCitrico, tomate: dibujarTomate, patata: dibujarPatata,
   cebolla: dibujarCebolla, zanahoria: dibujarZanahoria, lechuga: dibujarLechuga, fresa: dibujarFresa,
-  aguacate: dibujarAguacate, fruta: dibujarFruta
+  aguacate: dibujarAguacate, fruta: dibujarFruta, pescado: dibujarPescado, muslo: dibujarMuslo,
+  legumbres: dibujarLegumbres, platoPasta: dibujarPlatoDePasta, cuencoArroz: dibujarCuencoDeArroz
 };
 
 /*
@@ -930,7 +1009,8 @@ const ESCALAS_FORMA = {
   bollo: 1.28, bandeja: 1.1, embutido: 1.2, bolsaCongelado: 1.16, pizza: 1.25, tarrina: 1.32, bidon: 1.08,
   botellaLejia: 1.07, esponja: 1.25, rollo: 1.22, tubo: 1.14, spray: 1.12, cepillo: 1.08, frasco: 1.18, cajaMedicina: 1.24,
   saco: 1.12, manzana: 1.28, platano: 1.12, citrico: 1.3, tomate: 1.28, patata: 1.22, cebolla: 1.18, zanahoria: 1.1,
-  lechuga: 1.12, fresa: 1.2, aguacate: 1.28, fruta: 1.3
+  lechuga: 1.12, fresa: 1.2, aguacate: 1.28, fruta: 1.3, pescado: 1.04, muslo: 1.12, legumbres: 1.1,
+  platoPasta: 1.1, cuencoArroz: 1.1
 };
 /* Un solo tarrito de yogur puede crecer más que los tres apilados */
 const ESCALA_YOGUR_SUELTO = 1.6;
@@ -948,10 +1028,8 @@ function crearLienzo(clase, caja) {
   return svg;
 }
 
-/* nivel "poco" enseña menos contenido en las formas que lo permiten */
-function crearDibujo(producto, nivel) {
+function crearDibujoCon(dibujo, nivel) {
   asegurarDegradados();
-  const dibujo = dibujoDe(producto);
   const svg = crearLienzo("dibujo", "0 0 64 80");
   /* Sombra de contacto difusa, algo desplazada a la derecha */
   mancha(svg, ovalo(34, 76, 29, 4.200), degradado("contacto"));
@@ -959,4 +1037,9 @@ function crearDibujo(producto, nivel) {
   const escala = suelto ? ESCALA_YOGUR_SUELTO : ESCALAS_FORMA[dibujo.forma];
   FORMAS[dibujo.forma](crearGrupoEscalado(svg, escala), dibujo, nivel);
   return svg;
+}
+
+/* nivel "poco" enseña menos contenido en las formas que lo permiten */
+function crearDibujo(producto, nivel) {
+  return crearDibujoCon(dibujoDe(producto), nivel);
 }

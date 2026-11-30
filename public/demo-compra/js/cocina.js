@@ -35,9 +35,18 @@ function estaAcabado(producto) {
   return estadoDe(existenciaDe(producto.id)) === "acabado";
 }
 
-/* Por nombre y con lo que se acabó al final */
+/* Lo que tiene fecha va delante, la más próxima primero */
+function compararPorFecha(primero, segundo) {
+  const una = existenciaDe(primero.id);
+  const otra = existenciaDe(segundo.id);
+  if (una.caduca && otra.caduca) { return compararCaducidad(una, otra); }
+  return Number(!una.caduca) - Number(!otra.caduca);
+}
+
+/* Primero lo que antes caduca, luego lo que no tiene fecha y al final lo acabado */
 function compararEnBalda(primero, segundo) {
-  return Number(estaAcabado(primero)) - Number(estaAcabado(segundo)) || compararNombre(primero, segundo);
+  return Number(estaAcabado(primero)) - Number(estaAcabado(segundo)) ||
+    compararPorFecha(primero, segundo) || compararNombre(primero, segundo);
 }
 
 function agruparPorBalda(ubicacion, productos) {
@@ -79,12 +88,10 @@ function textoProductoCasa(producto) {
   return partes.join(". ");
 }
 
-const NOMBRES_UBICACION = { nevera: "Nevera", almacen: "Despensa", congelador: "Congelador", bano: "Baño y limpieza" };
-
 /* "Nevera · Puerta" */
 function lugarDe(producto, separador) {
   const balda = repartirMueble(producto.ubicacion, [producto])[0];
-  const mueble = NOMBRES_UBICACION[producto.ubicacion];
+  const mueble = NOMBRES_ZONA[producto.ubicacion];
   return balda.nombre === mueble ? mueble : mueble + separador + balda.nombre;
 }
 
@@ -105,16 +112,11 @@ const DESTINOS_CASA = {
   congelador: { mueble: "frigo", partes: ["congelador"] }
 };
 const UBICACIONES_MUEBLE = { almacen: ["almacen"], frigo: ["nevera", "congelador"], bano: ["bano"] };
-const TITULOS_MUEBLE = { almacen: "Despensa", frigo: "Frigorífico", bano: "Baño y limpieza" };
 const PARTES_FRIGO = ["nevera", "congelador"];
 /* Cómo se nombra cada puerta en su botón de abrir y cerrar */
 const ARTICULOS_PARTE = { nevera: "la nevera", congelador: "el congelador" };
-const BOTONES_BARRA = [
-  { destino: "almacen", texto: "Desp.", nombre: "Despensa" },
-  { destino: "nevera", texto: "Nevera", nombre: "Nevera" },
-  { destino: "congelador", texto: "Cong.", nombre: "Congelador" },
-  { destino: "bano", texto: "Baño", nombre: "Baño y limpieza" }
-];
+/* Las cuatro zonas en el orden de la barra */
+const ZONAS_DE_LA_BARRA = ["almacen", "nevera", "congelador", "bano"];
 const ICONO_VOLVER = "M15 5l-7 7 7 7";
 
 const DURACION_CIERRE = 380;
@@ -183,7 +185,7 @@ function crearFrente(destino, clase, nombre) {
 }
 
 function crearFrenteDespensa(frentes) {
-  const frente = crearFrente("almacen", "frente-almacen", "Despensa");
+  const frente = crearFrente("almacen", "frente-almacen", NOMBRES_ZONA.almacen);
   const puertas = crearAdorno("frente-puertas");
   puertas.append(crearHoja("hoja-izq"), crearHoja("hoja-der"));
   frente.boton.append(crearAdorno("cornisa"), puertas, crearAdorno("zocalo"), frente.rotulo.raiz);
@@ -192,8 +194,12 @@ function crearFrenteDespensa(frentes) {
 }
 
 function crearFrenteFrio(frentes, destino) {
-  const frente = crearFrente(destino, "frente-frio frente-" + destino, NOMBRES_UBICACION[destino]);
+  const frente = crearFrente(destino, "frente-frio frente-" + destino, NOMBRES_ZONA[destino]);
   frente.boton.append(crearAdorno("asa-puerta"), frente.rotulo.raiz);
+  /* En la puerta de la nevera, una nota sujeta con un imán y otros dos imanes */
+  if (destino === "nevera") {
+    frente.boton.append(...crearAdornos(["comida-nevera", "nota-nevera", "iman iman-1", "iman iman-2"]));
+  }
   frentes[destino] = frente;
   return frente.boton;
 }
@@ -206,10 +212,13 @@ function crearFrenteFrigo(frentes) {
 }
 
 function crearFrenteBano(frentes) {
-  const frente = crearFrente("bano", "frente-bano", "Baño y limpieza");
+  const frente = crearFrente("bano", "frente-bano", NOMBRES_ZONA.bano);
   const armario = crearAdorno("bano-armario");
   armario.append(crearHoja("hoja-izq"), crearHoja("hoja-der"));
-  frente.boton.append(crearAdorno("encimera"), armario, crearAdorno("zocalo"), frente.rotulo.raiz);
+  /* El nombre va en su cajón: sobre el mueble, sin tapar los tiradores ni la junta de las puertas */
+  const cajon = crear("span", "bano-cajon");
+  cajon.appendChild(frente.rotulo.raiz);
+  frente.boton.append(crearAdorno("repisa-cosas"), crearAdorno("encimera"), cajon, armario, crearAdorno("zocalo"));
   frentes.bano = frente;
   return frente.boton;
 }
@@ -224,6 +233,14 @@ function crearEscena(frentes) {
   return escena;
 }
 
+/* Cada pestaña de la barra: el nombre de la zona y lo que tiene */
+function crearBotonDeBarra(zona) {
+  const boton = crearBoton("barra-mueble", "abrirMueble", zona);
+  const total = crear("span", "barra-mueble-total");
+  boton.append(crear("span", "barra-mueble-nombre", NOMBRES_ZONA[zona]), total);
+  return { boton: boton, total: total };
+}
+
 function crearBarraMuebles() {
   const barra = crear("div", "cocina-barra");
   const volver = crearBoton("barra-volver", "cerrarMueble");
@@ -233,11 +250,10 @@ function crearBarraMuebles() {
   grupo.setAttribute("role", "group");
   grupo.setAttribute("aria-label", "Cambiar de mueble");
   const botones = [];
-  for (let i = 0; i < BOTONES_BARRA.length; i++) {
-    const boton = crearBoton("barra-mueble", "abrirMueble", BOTONES_BARRA[i].destino, BOTONES_BARRA[i].texto);
-    boton.setAttribute("aria-label", BOTONES_BARRA[i].nombre);
-    botones.push(boton);
-    grupo.appendChild(boton);
+  for (let i = 0; i < ZONAS_DE_LA_BARRA.length; i++) {
+    const pieza = crearBotonDeBarra(ZONAS_DE_LA_BARRA[i]);
+    botones.push(pieza);
+    grupo.appendChild(pieza.boton);
   }
   barra.append(volver, grupo);
   return { raiz: barra, botones: botones };
@@ -283,13 +299,14 @@ function crearMuebleDePuertas(id) {
 function crearCompartimento(parte) {
   const raiz = crear("div", "compartimento compartimento-" + parte);
   const mando = crear("div", "mando");
+  const titulo = crearTituloMueble();
   const boton = crearBoton("mando-boton", "alternarParte", parte);
   boton.setAttribute("aria-controls", "interior-" + parte);
-  mando.appendChild(boton);
+  mando.append(titulo, boton);
   const cuerpo = crear("div", "frio-cuerpo");
   const interior = crear("div", "interior frio-interior");
   interior.id = "interior-" + parte;
-  const rotulo = crearRotulo(NOMBRES_UBICACION[parte]);
+  const rotulo = crearRotulo(NOMBRES_ZONA[parte]);
   const cara = crearAdorno("puerta-cara");
   cara.append(crearAdorno("asa-puerta"), rotulo.raiz);
   const puerta = crearPuerta("puerta-frio", cara);
@@ -298,18 +315,17 @@ function crearCompartimento(parte) {
   puerta.dataset.valor = parte;
   cuerpo.append(interior, puerta, crearAdorno("canto-abierto canto-frio"));
   raiz.append(mando, cuerpo);
-  return { raiz: raiz, boton: boton, interior: interior, rotulo: rotulo };
+  return { raiz: raiz, titulo: titulo, boton: boton, interior: interior, rotulo: rotulo };
 }
 
 function crearMuebleFrigo() {
   const raiz = crear("section", "mueble mueble-frigo");
   raiz.id = "mueble-frigo";
-  const titulo = crearTituloMueble();
   const armazon = crear("div", "armazon");
   const partes = { nevera: crearCompartimento("nevera"), congelador: crearCompartimento("congelador") };
-  armazon.append(titulo, partes.nevera.raiz, partes.congelador.raiz);
+  armazon.append(partes.nevera.raiz, partes.congelador.raiz);
   raiz.append(armazon, crearAdorno("zocalo"));
-  return { raiz: raiz, titulo: titulo, partes: partes };
+  return { raiz: raiz, partes: partes };
 }
 
 function crearCocina() {
@@ -327,15 +343,6 @@ function crearCocina() {
 }
 
 /* ---------- Pintado ---------- */
-function productosDelMueble(mueble) {
-  const ubicaciones = UBICACIONES_MUEBLE[mueble];
-  let productos = [];
-  for (let i = 0; i < ubicaciones.length; i++) {
-    productos = productos.concat(productosEnUbicacion(ubicaciones[i], ""));
-  }
-  return productos;
-}
-
 function contarCoincidencias(productos, buscado) {
   let total = 0;
   for (let i = 0; i < productos.length; i++) {
@@ -376,15 +383,17 @@ function avisosDe(productos) {
 }
 
 /* El cartel solo enseña el aviso más urgente; la etiqueta del botón los dice todos */
-function pintarRotulo(rotulo, boton, nombre, productos, buscado) {
-  ponerTexto(rotulo.cuenta, String(productos.length));
+function pintarRotulo(rotulo, boton, nombre, zona, buscado) {
+  const productos = productosEnUbicacion(zona, "");
+  const total = contarZona(zona);
+  ponerTexto(rotulo.cuenta, String(total));
   rotulo.avisos.replaceChildren();
-  const frases = [nombre, textoCosas(productos.length)];
+  const frases = [nombre, textoCosas(total)];
   if (buscado) {
-    const total = contarCoincidencias(productos, buscado);
-    if (total) {
-      rotulo.avisos.appendChild(crear("span", "etiqueta coinciden", textoCoinciden(total)));
-      frases.push(textoCoinciden(total));
+    const coinciden = contarCoincidencias(productos, buscado);
+    if (coinciden) {
+      rotulo.avisos.appendChild(crear("span", "etiqueta coinciden", textoCoinciden(coinciden)));
+      frases.push(textoCoinciden(coinciden));
     }
   } else {
     const avisos = avisosDe(productos);
@@ -400,8 +409,7 @@ function pintarFrentes(buscado) {
   const destinos = Object.keys(piezasCocina.frentes);
   for (let i = 0; i < destinos.length; i++) {
     const frente = piezasCocina.frentes[destinos[i]];
-    const productos = productosEnUbicacion(destinos[i], "");
-    pintarRotulo(frente.rotulo, frente.boton, NOMBRES_UBICACION[destinos[i]], productos, buscado);
+    pintarRotulo(frente.rotulo, frente.boton, NOMBRES_ZONA[destinos[i]], destinos[i], buscado);
     frente.boton.setAttribute("aria-expanded", String(ui.casaAbierto === DESTINOS_CASA[destinos[i]].mueble));
   }
 }
@@ -416,10 +424,14 @@ function pintarBarra() {
   piezasCocina.barra.raiz.hidden = !ui.casaAbierto;
   const botones = piezasCocina.barra.botones;
   for (let i = 0; i < botones.length; i++) {
-    if (botonBarraActivo(botones[i].dataset.valor)) {
-      botones[i].setAttribute("aria-current", "true");
+    const boton = botones[i].boton;
+    const zona = boton.dataset.valor;
+    ponerTexto(botones[i].total, String(contarZona(zona)));
+    boton.setAttribute("aria-label", NOMBRES_ZONA[zona] + ". " + textoCosas(contarZona(zona)));
+    if (botonBarraActivo(zona)) {
+      boton.setAttribute("aria-current", "true");
     } else {
-      botones[i].removeAttribute("aria-current");
+      boton.removeAttribute("aria-current");
     }
   }
 }
@@ -455,7 +467,7 @@ function crearRotuloProducto(producto, existencia) {
 /* La foto, si la hay, sustituye al dibujo */
 function crearImagenProducto(producto, nivel) {
   const imagen = crear("span", "producto-imagen");
-  const direccion = fotoDe(producto);
+  const direccion = fotoEnListaYCasa(producto);
   function crearSuDibujo() { return crearDibujo(producto, nivel); }
   imagen.appendChild(direccion ? crearFoto(direccion, "producto-foto", crearSuDibujo) : crearSuDibujo());
   return imagen;
@@ -510,16 +522,16 @@ function textoMando(parte) {
 
 function pintarCompartimento(parte, buscado) {
   const piezas = piezasCocina.muebles.frigo.partes[parte];
-  const productos = productosEnUbicacion(parte, "");
-  pintarBaldas(piezas.interior, repartirMueble(parte, productos), buscado);
+  ponerTexto(piezas.titulo, tituloDeZona(parte));
+  pintarBaldas(piezas.interior, repartirMueble(parte, productosEnUbicacion(parte, "")), buscado);
   ponerTexto(piezas.boton, textoMando(parte));
-  pintarRotulo(piezas.rotulo, piezas.boton, textoMando(parte), productos, buscado);
+  pintarRotulo(piezas.rotulo, piezas.boton, textoMando(parte), parte, buscado);
 }
 
 function pintarInterior(mueble, buscado) {
   const piezas = piezasCocina.muebles[mueble];
-  ponerTexto(piezas.titulo, TITULOS_MUEBLE[mueble] + ", " + textoProductos(productosDelMueble(mueble).length));
   if (mueble !== "frigo") {
+    ponerTexto(piezas.titulo, tituloDeZona(mueble));
     pintarBaldas(piezas.interior, repartirMueble(mueble, productosEnUbicacion(mueble, "")), buscado);
     return;
   }
@@ -543,7 +555,7 @@ function ajustarColumnas(mueble) {
   }
 }
 
-/* La escena cerrada ocupa el hueco que queda en pantalla; con las tarjetas de "Gastar primero" abiertas no se recalcula */
+/* La escena cerrada ocupa el hueco que queda en pantalla; con las tarjetas de "Caduca antes" abiertas no se recalcula */
 function ajustarAltoEscena() {
   const gastarDesplegado = ui.gastarAbierto && !porId("gastar-primero").hidden;
   if (!piezasCocina || gastarDesplegado || piezasCocina.escena.getClientRects().length === 0) { return; }
@@ -622,8 +634,8 @@ function pintarResultados(buscado) {
     }
   }
   zona.hidden = encontrados === 0;
-  const sinResultados = Boolean(buscado) && encontrados === 0;
-  ponerTexto(porId("casa-vacio"), sinResultados ? "No hay nada en casa con ese nombre." : "");
+  const vacia = datos.existencias.length === 0 ? "Casa está vacía: apunta un tique o añade el primer producto." : "";
+  ponerTexto(porId("casa-vacio"), textoDeCasaSinResultados(buscado, encontrados) || vacia);
 }
 
 function actualizarCocina(buscado) {
@@ -735,8 +747,14 @@ function desplazarAParte(parte) {
   porId("contenido").scrollBy({ top: hueco, behavior: sinMovimiento() ? "auto" : "smooth" });
 }
 
+/* El título del mueble y, en el frigorífico, el de la parte pedida */
+function tituloDeDestino(destino) {
+  const mueble = piezasCocina.muebles[DESTINOS_CASA[destino].mueble];
+  return mueble.partes ? mueble.partes[destino].titulo : mueble.titulo;
+}
+
 function mostrarMueble(destino) {
-  piezasCocina.muebles[DESTINOS_CASA[destino].mueble].titulo.focus({ preventScroll: true });
+  tituloDeDestino(destino).focus({ preventScroll: true });
   piezasCocina.raiz.scrollIntoView({ block: "start" });
 }
 
@@ -804,8 +822,12 @@ function cambiarVistaCasa(vista) {
 }
 
 /* ---------- Ir a un resultado de la búsqueda ---------- */
+function fichaDentroDe(zona, id) {
+  return zona.querySelector('[data-foco="abrirProductoCasa-' + id + '"]');
+}
+
 function fichaEnCocina(id) {
-  return piezasCocina.raiz.querySelector('[data-foco="abrirProductoCasa-' + id + '"]');
+  return fichaDentroDe(piezasCocina.raiz, id);
 }
 
 function quitarResaltado() {
@@ -877,16 +899,20 @@ function pintarNivelPanel(producto, existencia) {
   }
 }
 
-/* "Gastado" y "Congelar" solo se ofrecen para lo que está en "Gastar primero" */
+/* Los botones de las tarjetas de "Caduca antes", sin "Más": para eso está "Ver ficha" */
+const ACCIONES_DE_PANEL = { tirar: "tirarDesdePanel", gastado: "gastadoDesdePanel", congelar: "congelarDesdePanel" };
+
 function pintarAccionesPanel(producto, existencia) {
   const zona = porId("casa-producto-acciones");
   zona.replaceChildren();
-  zona.hidden = !porGastarPrimero().includes(existencia);
-  if (zona.hidden) { return; }
-  zona.appendChild(crearBoton("boton boton-borde", "gastadoDesdePanel", producto.id, "Gastado"));
-  if (producto.ubicacion === "nevera") {
-    zona.appendChild(crearBoton("boton boton-borde", "congelarDesdePanel", producto.id, "Congelar"));
+  const posibles = estadoDe(existencia) === "acabado" ? [] :
+    accionesDeCaducidad(producto, nivelDeExistencia(existencia));
+  for (let i = 0; i < posibles.length; i++) {
+    if (!Object.hasOwn(ACCIONES_DE_PANEL, posibles[i])) { continue; }
+    zona.appendChild(crearBoton("boton boton-borde", ACCIONES_DE_PANEL[posibles[i]], producto.id,
+      TEXTOS_DE_CADUCIDAD[posibles[i]]));
   }
+  zona.hidden = zona.childElementCount === 0;
 }
 
 function pintarPanelCasa() {
@@ -924,6 +950,11 @@ function estadoDesdePanel(valor) {
   porId("casa-producto").querySelector('[data-valor="' + valor + '"]').focus();
 }
 
+function tirarDesdePanel(valor) {
+  cerrarPanelCasa();
+  tirar(valor);
+}
+
 function gastadoDesdePanel(valor) {
   cerrarPanelCasa();
   gastado(valor);
@@ -944,10 +975,16 @@ function alCerrarPanelCasa() {
   const id = ui.casaProducto;
   ui.casaProducto = null;
   if (id === null || document.querySelector("dialog[open]")) { return; }
+  /* En el inventario se vuelve a la fila, sin mover el scroll */
+  if (ui.casaVista === "lista") {
+    const fila = fichaDentroDe(porId("casa"), id);
+    if (fila) { fila.focus({ preventScroll: true }); }
+    return;
+  }
   const ficha = fichaEnCocina(id);
   if (ficha && estaDisponible(ficha)) {
     ficha.focus({ preventScroll: true });
   } else if (ui.casaAbierto) {
-    piezasCocina.muebles[ui.casaAbierto].titulo.focus({ preventScroll: true });
+    tituloDeDestino(frenteDeVuelta()).focus({ preventScroll: true });
   }
 }

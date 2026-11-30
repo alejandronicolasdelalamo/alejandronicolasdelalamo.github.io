@@ -1,9 +1,34 @@
 "use strict";
 /* Salidas ("Voy yo") y encargos */
 
+const HORAS_PARA_DAR_POR_ABANDONADA = 3;
+const HORAS_PARA_CERRAR_SOLA = 12;
+
 /* ---------- Modelo (sin DOM) ---------- */
+/* Sin una hora de inicio legible no se da por vieja */
+function llevaMasDe(salida, horas) {
+  return HOY.getTime() - new Date(salida.inicio).getTime() > horas * 3600000;
+}
+
+/* El mismo orden en todos los móviles: la más antigua y, si empatan, la de id menor */
+function esAnterior(salida, otra) {
+  const diferencia = new Date(salida.inicio).getTime() - new Date(otra.inicio).getTime();
+  return diferencia === 0 || Number.isNaN(diferencia) ? salida.id < otra.id : diferencia < 0;
+}
+
+/* Si dos móviles sin cobertura han apuntado una a la misma tienda, manda la más antigua */
 function salidaDe(tienda) {
-  return datos.salidas[posicionPor(datos.salidas, "tienda", tienda)] || null;
+  let elegida = null;
+  for (let i = 0; i < datos.salidas.length; i++) {
+    const salida = datos.salidas[i];
+    if (salida.tienda === tienda && (!elegida || esAnterior(salida, elegida))) { elegida = salida; }
+  }
+  return elegida;
+}
+
+/* La propia se cierra cuando se quiera; la de otra persona, cuando parece olvidada */
+function puedeTerminar(salida) {
+  return salida.quien === ui.usuario || llevaMasDe(salida, HORAS_PARA_DAR_POR_ABANDONADA);
 }
 
 /* Salida a esa tienda a la que el usuario actual puede pedir encargos (va otra persona) */
@@ -82,6 +107,63 @@ function cerrarSalida(salida) {
   return restantes;
 }
 
+/* Lo pedido en la salida sobrante pasa a la que queda; quien va en ella no se encarga nada a sí mismo */
+function fundirSalida(sobrante, queda) {
+  const encargos = encargosDe(sobrante);
+  for (let i = 0; i < encargos.length; i++) {
+    if (encargos[i].autor === queda.quien) {
+      dejarDeSerEncargo(encargos[i]);
+    } else {
+      encargos[i].salidaId = queda.id;
+    }
+  }
+  queda.respuestas = Object.assign({}, sobrante.respuestas, queda.respuestas);
+  delete queda.respuestas[queda.quien];
+  quitarPorId(datos.salidas, sobrante.id);
+}
+
+/* Devuelve las que quedan en lugar de una de este usuario que sobraba */
+function fundirDuplicadas() {
+  const sustituyen = [];
+  const copia = datos.salidas.slice();
+  for (let i = 0; i < copia.length; i++) {
+    const queda = salidaDe(copia[i].tienda);
+    if (queda === copia[i]) { continue; }
+    if (copia[i].quien === ui.usuario && queda.quien !== ui.usuario) { sustituyen.push(queda); }
+    fundirSalida(copia[i], queda);
+  }
+  return sustituyen;
+}
+
+function cerrarCaducadas() {
+  const copia = datos.salidas.slice();
+  for (let i = 0; i < copia.length; i++) {
+    if (llevaMasDe(copia[i], HORAS_PARA_CERRAR_SOLA)) { cerrarSalida(copia[i]); }
+  }
+}
+
+/*
+ * Funde las duplicadas y cierra las olvidadas. Todos los móviles llegan al mismo resultado, así que no
+ * importa que lo hagan varios. No entra en el historial ni en el Deshacer que haya abierto
+ */
+function ponerSalidasAlDia() {
+  actualizarHoy();
+  confirmarCambios();
+  const abierto = ui.cambioAbierto;
+  ui.cambioAbierto = null;
+  const sustituyen = fundirDuplicadas();
+  cerrarCaducadas();
+  const hayCambios = confirmarCambios(null) !== null;
+  ui.cambioAbierto = abierto;
+  if (!hayCambios) { return; }
+  alRecibirCambios();
+  if (sustituyen.length > 0) { mostrarAviso(textoYaVa(sustituyen[0]), ["Queda su salida."], null); }
+}
+
+function textoYaVa(salida) {
+  return salida.quien === ui.usuario ? "Ya vas tú a " + salida.tienda : nombreDe(salida.quien) + " ya va a " + salida.tienda;
+}
+
 function sinResponder(usuario) {
   const resultado = [];
   for (let i = 0; i < datos.salidas.length; i++) {
@@ -99,10 +181,20 @@ function textoRespuesta(salida, usuario) {
   return salida.respuestas[usuario] === "encargos" ? "ha pedido" : "sin responder";
 }
 
+function otrosUsuarios(quien) {
+  const ids = usuariosActivos();
+  const otros = [];
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i] !== quien) { otros.push(ids[i]); }
+  }
+  return otros;
+}
+
 function resumenRespuestas(salida) {
+  const otros = otrosUsuarios(salida.quien);
   const partes = [];
-  for (let i = 0; i < USUARIOS.length; i++) {
-    if (USUARIOS[i] !== salida.quien) { partes.push(USUARIOS[i] + ": " + textoRespuesta(salida, USUARIOS[i])); }
+  for (let i = 0; i < otros.length; i++) {
+    partes.push(nombreDe(otros[i]) + ": " + textoRespuesta(salida, otros[i]));
   }
   return partes.join(" · ");
 }
@@ -138,13 +230,7 @@ function marcarEncargosVistos() {
 
 /* "Mamá, Hijo e Hija" */
 function textoDestinatarios(quien) {
-  const otros = [];
-  for (let i = 0; i < USUARIOS.length; i++) {
-    if (USUARIOS[i] !== quien) { otros.push(USUARIOS[i]); }
-  }
-  const ultimo = otros.pop();
-  const union = /^h?i/.test(normalizar(ultimo)) ? " e " : " y ";
-  return otros.join(", ") + union + ultimo;
+  return enumerarNombres(nombresVisibles(otrosUsuarios(quien))) || "nadie más";
 }
 
 /* Lo que en Casa queda poco o se ha acabado y no está apuntado */
@@ -168,16 +254,22 @@ function tituloDeSalida() {
 }
 
 function voyYo(tienda) {
+  ponerSalidasAlDia();
   const copia = iniciarCambio();
-  if (!iniciarSalida(tienda)) { return; }
+  if (!iniciarSalida(tienda)) {
+    /* Alguien se ha apuntado mientras se miraba la lista */
+    renderizar();
+    mostrarAviso(textoYaVa(salidaDe(tienda)), [], null);
+    return;
+  }
   terminarCambio();
   mostrarAviso(tituloDeSalida(), [], copia);
 }
 
-/* Cancelar y "Ya he terminado" solo los puede usar quien va */
+/* "Cancelar" solo lo tiene quien va; terminarla, también los demás si parece olvidada */
 function acabarSalida(tienda, titulo) {
   const salida = salidaDe(tienda);
-  if (!salida || salida.quien !== ui.usuario) { return; }
+  if (!salida || !puedeTerminar(salida)) { return; }
   const copia = iniciarCambio();
   const restantes = cerrarSalida(salida);
   terminarCambio();
@@ -206,7 +298,7 @@ function abrirEncargo(tienda) {
   if (!salida) { return; }
   ocultarAviso();
   ui.encargoTienda = tienda;
-  porId("encargo-titulo").textContent = "Encargo para " + salida.quien + " · " + tienda;
+  porId("encargo-titulo").textContent = "Encargo para " + nombreDe(salida.quien) + " · " + tienda;
   porId("encargo-texto").value = "";
   marcarError(porId("encargo-texto"), "encargo-error", false);
   pintarChipsEncargo();
@@ -247,6 +339,10 @@ function enviarEncargo(evento) {
 }
 
 /* ---------- Pintado ---------- */
+function textoDePregunta(salida) {
+  return nombreDe(salida.quien) + " va a " + salida.tienda + ". ¿Necesitas algo?";
+}
+
 function crearPregunta(salida) {
   const tarjeta = crearTarjeta("pregunta");
   const botones = crear("div", "par");
@@ -254,7 +350,7 @@ function crearPregunta(salida) {
     crearBoton("boton boton-primario", "abrirEncargo", salida.tienda, "Añadir encargo"),
     crearBoton("boton boton-borde", "noNecesitoNada", salida.tienda, "No necesito nada")
   );
-  tarjeta.append(crear("p", "", salida.quien + " va a " + salida.tienda + ". ¿Necesitas algo?"), botones);
+  tarjeta.append(crear("p", "", textoDePregunta(salida)), botones);
   return tarjeta;
 }
 
@@ -268,11 +364,11 @@ function renderizarPreguntas() {
 }
 
 function textoQuienVa(salida) {
-  return salida.quien === ui.usuario ? "Vas tú" : "Va " + salida.quien;
+  return salida.quien === ui.usuario ? "Vas tú" : "Va " + nombreDe(salida.quien);
 }
 
 function textoSalida(salida) {
-  if (salida.quien !== ui.usuario) { return salida.quien + " va a " + salida.tienda; }
+  if (salida.quien !== ui.usuario) { return nombreDe(salida.quien) + " va a " + salida.tienda; }
   return "Vas tú a " + salida.tienda + " · Encargos: " + textoEncargosNuevos(salida);
 }
 
@@ -322,7 +418,9 @@ function renderizarVoyYo() {
   const anterior = contenedor.querySelector("details");
   const desplegable = crear("details", "voy-desplegable");
   desplegable.open = anterior !== null && anterior.open;
-  desplegable.appendChild(crear("summary", "boton boton-borde", "Voy yo a la compra ▾"));
+  const resumen = crear("summary", "fila-accion");
+  resumen.append(crearIconoDeFila(ICONO_CARRO), "Voy yo a la compra", crearIcono(ICONO_FLECHA, 22, "flecha al-final"));
+  desplegable.appendChild(resumen);
   contenedor.replaceChildren();
   let libres = 0;
   for (let i = 0; i < tiendas.length; i++) {
@@ -336,10 +434,22 @@ function renderizarVoyYo() {
   if (libres > 0) { contenedor.appendChild(desplegable); }
 }
 
-/* Según quién vaya: el botón para apuntarse, mi salida o la de otra persona */
+function crearIconoDeFila(trazo) {
+  const icono = crear("span", "fila-accion-icono");
+  icono.appendChild(crearIcono(trazo, 22));
+  return icono;
+}
+
+function crearFilaVoyYo(tienda) {
+  const boton = crearBoton("fila-accion", "voyYo", tienda);
+  boton.append(crearIconoDeFila(ICONO_CARRO), "Voy yo a " + tienda);
+  return boton;
+}
+
+/* Según quién vaya: la fila para apuntarse, mi salida o la de otra persona */
 function crearZonaSalida(tienda) {
   const salida = salidaDe(tienda);
-  if (!salida) { return crearBoton("boton boton-borde", "voyYo", tienda, "Voy yo a " + tienda); }
+  if (!salida) { return crearFilaVoyYo(tienda); }
   return salida.quien === ui.usuario ? crearSalidaPropia(salida) : crearSalidaAjena(salida);
 }
 
@@ -368,6 +478,11 @@ function crearSalidaAjena(salida) {
   if (salida.respuestas[ui.usuario]) {
     panel.appendChild(crearBoton("enlace", "abrirEncargo", salida.tienda, "Añadir algo igualmente"));
   }
+  if (puedeTerminar(salida)) {
+    const terminar = crearBoton("boton boton-borde boton-ancho", "terminarSalida", salida.tienda, "Dar por terminada");
+    terminar.setAttribute("aria-label", "Dar por terminada la salida de " + nombreDe(salida.quien) + " a " + salida.tienda);
+    panel.appendChild(terminar);
+  }
   return panel;
 }
 
@@ -388,7 +503,7 @@ function notificarPreguntas() {
   if (salidas.length === 0) { return; }
   const lineas = [];
   for (let i = 0; i < salidas.length; i++) {
-    lineas.push(salidas[i].quien + " va a " + salidas[i].tienda + ". ¿Necesitas algo?");
+    lineas.push(textoDePregunta(salidas[i]));
   }
   mostrarAviso("Notificación simulada:", lineas, null);
 }

@@ -111,6 +111,8 @@ function fraseDeCompra(tocadas, estado) {
   const nuevas = cambiosQue(tocadas, "compra", esAlta);
   if (nuevas.length === 1) {
     const compra = nuevas[0].despues;
+    /* Sin líneas es un gasto apuntado desde una receta */
+    if (compra.lineas.length === 0) { return "apuntó un gasto en " + compra.tienda; }
     const nombres = nombresDe(lineasComoCambios(compra.lineas), estado);
     return "compró " + enumerar(nombres) + " en " + compra.tienda;
   }
@@ -150,6 +152,15 @@ function pasaA(nivel) {
     return Boolean(tocada.despues) && nivelEn(estado, tocada.despues) === nivel &&
       (!tocada.antes || nivelEn(estado, tocada.antes) !== nivel);
   };
+}
+
+function constaComoTirado(tocada) {
+  const despues = tocada.despues;
+  return Boolean(despues) && Boolean(despues.tirado) && (!tocada.antes || tocada.antes.tirado !== despues.tirado);
+}
+
+function fraseDeTirado(tocadas, estado) {
+  return frasePara("tiró", cambiosQue(tocadas, "existencia", constaComoTirado), estado);
 }
 
 function fraseDeAcabado(tocadas, estado) {
@@ -244,10 +255,53 @@ function fraseDeNombre(tocadas) {
   return "cambió el nombre de «" + cambiados[0].antes.nombre + "» a «" + cambiados[0].despues.nombre + "»";
 }
 
+function fraseDeOferta(tocadas) {
+  const cambios = cambiosQue(tocadas, "oferta", function esCualquiera() { return true; });
+  if (cambios.length === 0) { return null; }
+  const oferta = cambios[0].despues || cambios[0].antes;
+  let inicio = cambios[0].antes ? "cambió" : "apuntó";
+  if (!cambios[0].despues) { inicio = "quitó"; }
+  return inicio + " la oferta de " + minusculaInicial(oferta.nombre) + " en " + oferta.tienda;
+}
+
+function esPrecioApuntado(tocada) {
+  return Boolean(tocada.despues);
+}
+
+function fraseDePrecios(tocadas, estado) {
+  const apuntados = cambiosQue(tocadas, "precio", esPrecioApuntado);
+  if (apuntados.length === 0) { return null; }
+  const tienda = apuntados[0].despues.tienda;
+  if (apuntados.length > 1) { return "apuntó " + apuntados.length + " precios en " + tienda; }
+  return "apuntó el precio de " + enumerar(nombresDe(apuntados, estado)) + " en " + tienda;
+}
+
+function fraseDePresupuesto(tocadas) {
+  const cambios = cambiosQue(tocadas, "presupuesto", function esCualquiera() { return true; });
+  if (cambios.length === 0) { return null; }
+  let inicio = cambios[0].antes ? "cambió" : "puso";
+  if (!cambios[0].despues) { inicio = "quitó"; }
+  return inicio + " el presupuesto del mes";
+}
+
+function fraseDeMenu(tocadas) {
+  const cambios = cambiosQue(tocadas, "plato", function esCualquiera() { return true; });
+  return cambios.length > 0 ? "cambió el menú de la semana" : null;
+}
+
+function fraseDeReceta(tocadas) {
+  const cambios = cambiosQue(tocadas, "receta", function esCualquiera() { return true; });
+  if (cambios.length === 0) { return null; }
+  let inicio = cambios[0].antes ? "cambió" : "añadió";
+  if (!cambios[0].despues) { inicio = "borró"; }
+  return inicio + " la receta «" + (cambios[0].despues || cambios[0].antes).nombre + "»";
+}
+
 /* De lo más importante a lo menos: de cada acción solo se cuenta una frase */
 const FRASES_DE_ACTIVIDAD = [
-  fraseDeBorrado, fraseDeNombre, fraseDeCompra, fraseDeSalida, fraseDeAcabado, fraseDePeticion, fraseDeGasto, fraseDePocos, fraseDeEliminadoDeCasa, fraseDeLista,
-  fraseDeCasa, fraseDeCatalogo
+  fraseDeBorrado, fraseDeNombre, fraseDeCompra, fraseDeSalida, fraseDeTirado, fraseDeAcabado, fraseDePeticion, fraseDeGasto, fraseDePocos, fraseDeEliminadoDeCasa, fraseDeLista,
+  fraseDeCasa, fraseDeOferta, fraseDePrecios, fraseDeCatalogo, fraseDePresupuesto,
+  fraseDeMenu, fraseDeReceta
 ];
 
 /* Devuelve la frase del cambio o null si no merece quedar en el historial (el carro, lo ya visto…) */

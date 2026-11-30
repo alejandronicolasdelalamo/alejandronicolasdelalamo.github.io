@@ -1,6 +1,12 @@
 "use strict";
 /* Pestaña Casa */
 
+const ICONO_CASA = "M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6";
+const NOMBRE_DE_CASA = "Casa";
+const SEPARADOR_DE_ZONA = "/";
+/* Con más cosas que estas, la zona se parte por secciones */
+const MAXIMO_SIN_SECCIONES = 12;
+
 /* ---------- Casa ---------- */
 function productosEnUbicacion(ubicacion, buscado) {
   const resultado = [];
@@ -11,15 +17,32 @@ function productosEnUbicacion(ubicacion, buscado) {
   return resultado.sort(compararNombre);
 }
 
+/* Todo lo seguido en la zona, también lo acabado: la misma cuenta en todas partes */
+function contarZona(id) {
+  return productosEnUbicacion(id, "").length;
+}
+
+/* "Nevera · 5" */
+function tituloDeZona(id) {
+  return NOMBRES_ZONA[id] + " · " + contarZona(id);
+}
+
 function renderizarCasa() {
+  /* Pedir la ruta crea la pila: sin ella no se restaura el scroll al volver a la pestaña */
+  const ruta = rutaActual("casa");
   const buscado = porId("buscar-casa").value;
   const enLista = ui.casaVista === "lista";
+  const dentro = enLista && ruta.length > 0;
   renderizarGastarPrimero();
+  if (dentro || (enLista && buscado.trim())) { porId("gastar-primero").hidden = true; }
   pintarSelectorVista();
+  pintarBarraDeInventario(dentro ? ruta : []);
+  porId("vistas-casa").hidden = dentro;
+  porId("casa-buscar").hidden = dentro;
   porId("casa").hidden = !enLista;
   porId("cocina").hidden = enLista;
   if (enLista) {
-    renderizarListaCasa(buscado);
+    renderizarInventario(ruta, buscado);
   } else {
     actualizarCocina(buscado);
   }
@@ -46,90 +69,184 @@ function dejarResultadosALaVista() {
   }
 }
 
-function renderizarListaCasa(buscado) {
-  const contenedor = porId("casa");
-  let encontrados = 0;
-  contenedor.replaceChildren();
-  porId("casa-resultados").hidden = true;
-  for (let i = 0; i < UBICACIONES.length; i++) {
-    const productos = productosEnUbicacion(UBICACIONES[i].id, buscado);
-    encontrados += productos.length;
-    if (productos.length > 0 || !buscado.trim()) {
-      contenedor.appendChild(crearUbicacion(UBICACIONES[i], productos));
-    }
+/* ---------- Inventario: qué hay en cada ruta ---------- */
+/* "ruta": [zona] o [zona, sección]. Delante lo que antes caduca y al final lo acabado */
+function productosDeRuta(ruta) {
+  const enZona = productosEnUbicacion(ruta[0], "");
+  const productos = [];
+  for (let i = 0; i < enZona.length; i++) {
+    if (ruta.length === 1 || buscarSeccion(enZona[i].seccion).id === ruta[1]) { productos.push(enZona[i]); }
   }
-  const sinResultados = Boolean(buscado.trim()) && encontrados === 0;
-  ponerTexto(porId("casa-vacio"), sinResultados ? "No hay nada en casa con ese nombre." : "");
+  return productos.sort(compararEnBalda);
 }
 
-function crearUbicacion(ubicacion, productos) {
-  const zona = crearTarjeta("zona-casa u-" + ubicacion.id);
-  const titulo = crearCartel(crear("h3", "cartel"), ubicacion.icono, ubicacion.nombre, productos.length);
-  const estante = crear("ul", "estante");
-  for (let i = 0; i < productos.length; i++) {
-    estante.appendChild(crearFilaCasa(productos[i]));
+/* Las secciones de la zona que tienen algo, en el orden de siempre; ninguna si la zona cabe en una lista */
+function seccionesDeZona(zona) {
+  const secciones = [];
+  if (contarZona(zona) <= MAXIMO_SIN_SECCIONES) { return secciones; }
+  for (let i = 0; i < SECCIONES.length; i++) {
+    const productos = productosDeRuta([zona, SECCIONES[i].id]);
+    if (productos.length > 0) { secciones.push({ id: SECCIONES[i].id, productos: productos }); }
   }
-  if (productos.length === 0) { estante.appendChild(crear("li", "vacio", "Nada aquí todavía.")); }
-  zona.append(titulo, estante);
-  return zona;
+  return secciones;
+}
+
+function nombreDeRutaDeCasa(ruta) {
+  return ruta.length === 1 ? NOMBRES_ZONA[ruta[0]] : buscarSeccion(ruta[1]).nombre;
+}
+
+function productosBuscados(buscado) {
+  let encontrados = [];
+  for (let i = 0; i < UBICACIONES.length; i++) {
+    encontrados = encontrados.concat(productosEnUbicacion(UBICACIONES[i].id, buscado));
+  }
+  return encontrados;
+}
+
+/* ---------- Inventario: pintado ---------- */
+/* Mosaico como los de Recetas, con el aviso más urgente de lo que lleva dentro */
+function crearMosaicoDeCasa(ruta, total, productos) {
+  const valor = ruta.join(SEPARADOR_DE_ZONA);
+  const boton = crearBoton("mosaico", "abrirNivelDeCasa", valor);
+  boton.append(crear("span", "mosaico-nombre", nombreDeRutaDeCasa(ruta)), crear("span", "mosaico-total", String(total)));
+  const avisos = avisosDe(productos);
+  if (avisos.length > 0) { boton.appendChild(crearEtiqueta(avisos[0].clase, avisos[0].icono, avisos[0].corto)); }
+  const elemento = crear("li");
+  elemento.appendChild(boton);
+  return elemento;
+}
+
+function crearMosaicosDeZonas() {
+  const mosaicos = crear("ul", "mosaicos");
+  for (let i = 0; i < UBICACIONES.length; i++) {
+    const zona = UBICACIONES[i].id;
+    mosaicos.appendChild(crearMosaicoDeCasa([zona], contarZona(zona), productosEnUbicacion(zona, "")));
+  }
+  return mosaicos;
+}
+
+function crearMosaicosDeSecciones(zona, secciones) {
+  const mosaicos = crear("ul", "mosaicos");
+  for (let i = 0; i < secciones.length; i++) {
+    const seccion = secciones[i];
+    mosaicos.appendChild(crearMosaicoDeCasa([zona, seccion.id], seccion.productos.length, seccion.productos));
+  }
+  return mosaicos;
+}
+
+/* "3 paquetes · Caduca 1 dic", con lo urgente señalado */
+function crearResumenDeFila(producto, existencia) {
+  const resumen = crear("span", "fila-compacta-meta");
+  let queda = nombreEstado(estadoDe(existencia));
+  if (producto.cuenta) {
+    queda = existencia.cantidad > 0 ?
+      textoCantidad({ cantidad: existencia.cantidad, unidad: producto.cuenta.unidad }) : "No queda nada";
+  }
+  resumen.appendChild(crear("span", "", queda));
+  if (existencia.caduca) {
+    const urgente = diasHasta(existencia.caduca) <= 1;
+    resumen.appendChild(crear("span", urgente ? "inventario-urgente" : "", "· " + textoDeCaducidadDeFila(existencia.caduca)));
+  }
+  if (pendienteDeProducto(producto.id)) { resumen.appendChild(crear("span", "", "· En la lista")); }
+  return resumen;
+}
+
+function textoDeCaducidadDeFila(caduca) {
+  const plazo = textoPlazoCorto(caduca);
+  return diasHasta(caduca) < 0 ? plazo : "Caduca " + minusculaInicial(plazo);
+}
+
+/* Una sola acción por fila: lo contado resta uno; lo demás se da por acabado */
+function crearAccionDeFila(producto, existencia) {
+  if (producto.cuenta) {
+    const menos = crearBoton("boton boton-borde inventario-accion", "quedaUnoMenos", producto.id, "−1");
+    menos.setAttribute("aria-label", "Queda uno menos de " + producto.nombre);
+    menos.disabled = existencia.cantidad <= 0;
+    return menos;
+  }
+  const acabo = crearBoton("boton boton-borde inventario-accion", "marcarEstado", producto.id + ":acabado", "Se acabó");
+  acabo.setAttribute("aria-label", "Se acabó: " + producto.nombre);
+  acabo.disabled = existencia.estado === "acabado" && Boolean(pendienteDeProducto(producto.id));
+  return acabo;
+}
+
+/* Tocar la fila abre el producto: +1, eliminar, congelar y, desde "Ver ficha", la fecha y el sitio */
+function crearFilaDeInventario(producto) {
+  const existencia = existenciaDe(producto.id);
+  const abrir = crearBoton("inventario-ficha", "abrirProductoCasa", producto.id);
+  const textos = crear("span", "fila-compacta-cuerpo");
+  textos.append(crear("span", "fila-compacta-nombre", producto.nombre), crearResumenDeFila(producto, existencia));
+  abrir.append(crearMiniatura(producto.seccion, fotoEnListaYCasa(producto)), textos);
+  const fila = crear("li", "fila-compacta inventario-fila");
+  fila.append(abrir, crearAccionDeFila(producto, existencia));
+  return fila;
+}
+
+function crearFilasDeInventario(productos) {
+  const filas = crear("ul", "filas");
+  for (let i = 0; i < productos.length; i++) {
+    filas.appendChild(crearFilaDeInventario(productos[i]));
+  }
+  return filas;
+}
+
+function crearContenidoDeRuta(ruta) {
+  if (ruta.length === 0) { return crearMosaicosDeZonas(); }
+  const secciones = ruta.length === 1 ? seccionesDeZona(ruta[0]) : [];
+  if (secciones.length > 0) { return crearMosaicosDeSecciones(ruta[0], secciones); }
+  const productos = productosDeRuta(ruta);
+  return productos.length > 0 ? crearFilasDeInventario(productos) : crear("p", "vacio", "Nada aquí todavía.");
+}
+
+/* Dentro de una zona, el sitio del buscador es para volver */
+function pintarBarraDeInventario(ruta) {
+  const zona = porId("casa-nivel");
+  zona.hidden = ruta.length === 0;
+  porId("casa-volver").replaceChildren();
+  if (zona.hidden) { return; }
+  porId("casa-volver").appendChild(crearBotonDeVolver(nombreDelNivelAnterior("casa", NOMBRE_DE_CASA)));
+  const total = ruta.length === 1 ? contarZona(ruta[0]) : productosDeRuta(ruta).length;
+  ponerTexto(porId("casa-nivel-titulo"), nombreDeRutaDeCasa(ruta) + " · " + total);
+}
+
+/* Con algo escrito en la entrada, una sola lista con lo de todas las zonas */
+function renderizarInventario(ruta, buscado) {
+  const contenedor = porId("casa");
+  contenedor.replaceChildren();
+  porId("casa-resultados").hidden = true;
+  if (datos.existencias.length === 0) {
+    contenedor.appendChild(crearEstadoVacio(ICONO_CASA, "Casa está vacía",
+      "Apunta un tique o añade el primer producto.", null));
+    ponerTexto(porId("casa-vacio"), "");
+    return;
+  }
+  const buscando = ruta.length === 0 && buscado.trim() !== "";
+  const encontrados = buscando ? productosBuscados(buscado) : [];
+  contenedor.appendChild(buscando ? crearFilasDeInventario(encontrados) : crearContenidoDeRuta(ruta));
+  ponerTexto(porId("casa-vacio"), textoDeCasaSinResultados(buscado, encontrados.length));
+}
+
+function textoDeCasaSinResultados(buscado, encontrados) {
+  return buscado.trim() && encontrados === 0 ? "No hay nada en casa con ese nombre." : "";
+}
+
+function abrirNivelDeCasa(valor) {
+  const ruta = valor.split(SEPARADOR_DE_ZONA);
+  ocultarAviso();
+  entrarEnNivel("casa", ruta, nombreDeRutaDeCasa(ruta));
+  porId("casa-nivel-titulo").focus({ preventScroll: true });
+}
+
+function abrirAnadirACasa() {
+  abrirMenu("menu-anadir-casa", "boton-anadir-casa");
 }
 
 function crearBotonFicha(producto, descripcion) {
   const boton = crearBoton("detalle", "abrirFicha", producto.id);
   const texto = crear("span", "texto");
   texto.append(crear("span", "nombre", producto.nombre), crear("span", "meta", descripcion));
-  boton.append(crearMiniatura(producto.seccion, fotoDe(producto)), texto);
+  boton.append(crearMiniatura(producto.seccion, fotoEnListaYCasa(producto)), texto);
   return boton;
-}
-
-function crearFilaCasa(producto) {
-  const existencia = existenciaDe(producto.id);
-  const fila = crear("li", "fila-casa");
-  const descripcion = pendienteDeProducto(producto.id) ? "Ya está en la lista" : "Ver ficha";
-  const botones = producto.cuenta ? crearBotonesCuenta(producto, existencia) : crearBotonesEstado(producto, existencia);
-  const ficha = crearBotonFicha(producto, descripcion);
-  if (producto.cuenta) {
-    ficha.querySelector(".nombre").after(crear("span", "casa-cantidad", textoQuedan(existencia)));
-  }
-  if (existencia.caduca) { ficha.querySelector(".texto").appendChild(crearPlazo(existencia.caduca, existencia.estimada)); }
-  fila.append(ficha, botones, crearBotonEliminarDeCasa(producto));
-  return fila;
-}
-
-function crearBotonEliminarDeCasa(producto) {
-  const boton = crearBoton("boton boton-borde boton-ancho boton-eliminar", "eliminarDeCasa", producto.id);
-  boton.setAttribute("aria-label", "Eliminar de casa: " + producto.nombre);
-  boton.append(crearIcono(ICONO_PAPELERA, 22), "Eliminar de casa");
-  return boton;
-}
-
-function crearGrupoCuantoQueda(clase, producto) {
-  const grupo = crear("div", clase);
-  grupo.setAttribute("role", "group");
-  grupo.setAttribute("aria-label", "Cuánto queda de " + producto.nombre);
-  return grupo;
-}
-
-function crearBotonesEstado(producto, existencia) {
-  const botones = crearGrupoCuantoQueda("estados", producto);
-  for (let i = 0; i < ESTADOS_CASA.length; i++) {
-    const opcion = crearBoton("estado-casa e-" + ESTADOS_CASA[i].id, "marcarEstado", producto.id + ":" + ESTADOS_CASA[i].id);
-    opcion.setAttribute("aria-pressed", String(existencia.estado === ESTADOS_CASA[i].id));
-    opcion.append(crearIcono(ICONO_MARCA, 18), ESTADOS_CASA[i].nombre);
-    botones.appendChild(opcion);
-  }
-  return botones;
-}
-
-function crearBotonesCuenta(producto, existencia) {
-  const botones = crearGrupoCuantoQueda("cuenta-fila", producto);
-  const menos = crearBoton("boton boton-primario", "quedaUnoMenos", producto.id, "Queda uno menos");
-  menos.setAttribute("aria-label", "Queda uno menos de " + producto.nombre);
-  menos.disabled = existencia.cantidad <= 0;
-  const mas = crearBoton("boton boton-borde", "quedaUnoMas", producto.id, "+1");
-  mas.setAttribute("aria-label", "Uno más de " + producto.nombre);
-  botones.append(menos, mas);
-  return botones;
 }
 
 /* ---------- Gastar y reponer de uno en uno ---------- */
@@ -166,7 +283,7 @@ function marcarEstado(valor) {
   if (nuevo === "acabado") {
     marcarAcabado(existencia);
   } else {
-    existencia.estado = nuevo;
+    ponerEstado(existencia, nuevo);
   }
   const linea = faltaApuntar ? lineaPendiente(anadirPendiente(pedidoDe(producto))) : null;
   terminarCambio();

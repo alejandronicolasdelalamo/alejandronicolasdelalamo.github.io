@@ -45,7 +45,7 @@ function textoHace(creado, ahora) {
 }
 
 function textoEntrada(entrada, ahora) {
-  return entrada.usuario + " " + entrada.texto + " · " + textoHace(entrada.creado, ahora);
+  return nombreDe(entrada.usuario) + " " + entrada.texto + " · " + textoHace(entrada.creado, ahora);
 }
 
 /* ---------- Pantalla ---------- */

@@ -9,8 +9,11 @@ const DURACION_AVISO_DE_DEMO = 8000;
 const TEXTO_CODIGO_FUERA_DE_DEMO = "No está en los datos de ejemplo; la app real consulta Open Food Facts.";
 
 /* "Restablecer demo" borra solo lo de la demo, también el servidor falso, y vuelve a empezar */
-function restablecerDemo() {
+async function restablecerDemo() {
   globalThis.borrarAlmacenDeDemo();
+  /* Las fotos y el catálogo van aparte */
+  await olvidarFotosDeFamilia();
+  await olvidarCatalogos();
   location.reload();
 }
 
@@ -105,6 +108,12 @@ function mostrarDesconocido(codigo, motivo) {
     crearBoton("boton boton-primario", "fotoDesdeEscaner", codigo, "Hacer una foto"),
     crearBoton("boton boton-borde", "manualDesdeEscaner", codigo, "Escribirlo a mano")
   ]);
+}
+
+/* ---------- Supermercados ---------- */
+/* La demo pública no lleva marcas ajenas: todos salen con la insignia propia */
+function logoDeTienda() {
+  return null;
 }
 
 /* ---------- Siri ---------- */

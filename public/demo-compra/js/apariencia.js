@@ -1,18 +1,19 @@
 "use strict";
 /*
- * Tema y tamaño de letra de este móvil. Se carga en la cabecera para aplicarlos antes de pintar nada.
+ * Tema, tamaño de letra y efecto cristal de este móvil. Se carga en la cabecera para aplicarlos antes de pintar nada.
  * No son datos de la familia: no se sincronizan ni se borran al restablecer o cambiar de usuario.
  */
 
 /* La primera opción de cada preferencia es la de partida */
 const PREFERENCIAS = {
   tema: { clave: "listaCompra.tema", atributo: "data-theme", opciones: ["auto", "light", "dark"] },
-  letra: { clave: "listaCompra.letra", atributo: "data-letra", opciones: ["normal", "grande"] }
+  letra: { clave: "listaCompra.letra", atributo: "data-letra", opciones: ["normal", "grande"] },
+  cristal: { clave: "listaCompra.cristal", atributo: "data-cristal", opciones: ["si", "no"] }
 };
-/* El color de la barra del sistema acompaña a la cabecera (--cabecera en estilos.css) */
-const COLOR_BARRA = { light: "#007A3D", dark: "#00602F" };
+/* El color de la barra del sistema acompaña al fondo de la app (--fondo en estilos.css) */
+const COLOR_BARRA = { light: "#E9EAEE", dark: "#0B0D12" };
 /* Lo elegido en esta sesión, aunque el móvil no deje guardarlo */
-const apariencia = { tema: leerPreferencia("tema"), letra: leerPreferencia("letra") };
+const apariencia = { tema: leerPreferencia("tema"), letra: leerPreferencia("letra"), cristal: leerPreferencia("cristal") };
 
 function leerPreferencia(nombre) {
   const preferencia = PREFERENCIAS[nombre];
@@ -63,3 +64,4 @@ function marcarPreferencias() {
 
 aplicarPreferencia("tema");
 aplicarPreferencia("letra");
+aplicarPreferencia("cristal");

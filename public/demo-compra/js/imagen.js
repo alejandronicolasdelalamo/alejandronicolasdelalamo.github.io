@@ -10,7 +10,15 @@ const CALIDADES_ENVIO = [0.75, 0.65, 0.55];
 /* Si ni con la calidad baja cabe, se encoge el lado */
 const FACTOR_ENCOGER = 0.875;
 const LADO_MINIMO = 320;
-const CALIDAD_FOTO_PROPIA = 0.8;
+/* Las fotos propias van al almacén del móvil, que es pequeño: cada una y todas juntas tienen tope */
+const CALIDADES_FOTO_PROPIA = [0.78, 0.68, 0.58];
+/* A este tamaño se hacen las nuevas; las de una copia solo se reducen si pasan del máximo */
+const BYTES_OBJETIVO_FOTO_PROPIA = 18 * 1024;
+const BYTES_MAXIMOS_FOTO_PROPIA = 60 * 1024;
+const LADO_MINIMO_FOTO_PROPIA = 220;
+const LETRAS_MAXIMAS_DE_FOTOS = 1536 * 1024;
+const AVISO_SIN_SITIO_PARA_FOTOS = "No caben más fotos propias en este móvil. Guarda una copia y, para poner otra, " +
+  "quita alguna desde su ficha.";
 const ESPERA_MAXIMA_LECTURA = 60000;
 const CLAVE_CONSENTIMIENTO = "listaCompra.consentimientoFoto";
 const AVISO_SIN_LECTURA = "La lectura con foto necesita la app publicada y conectada con la familia.";
@@ -49,12 +57,13 @@ function dibujarReducida(imagen, ladoMaximo, calidad) {
   return lienzo.toDataURL("image/jpeg", calidad);
 }
 
-function comprimirParaEnviar(imagen, ladoMaximo, bytesMaximos) {
+/* Baja la calidad y, si no basta, el lado, hasta no pasar de "bytesMaximos" */
+function comprimir(imagen, ladoMaximo, bytesMaximos, calidades, ladoMinimo) {
   let lado = ladoMaximo;
   let resultado = "";
-  while (lado >= LADO_MINIMO) {
-    for (let i = 0; i < CALIDADES_ENVIO.length; i++) {
-      resultado = dibujarReducida(imagen, lado, CALIDADES_ENVIO[i]);
+  while (lado >= ladoMinimo) {
+    for (let i = 0; i < calidades.length; i++) {
+      resultado = dibujarReducida(imagen, lado, calidades[i]);
       if (bytesDeDataUrl(resultado) <= bytesMaximos) { return resultado; }
     }
     lado = Math.round(lado * FACTOR_ENCOGER);
@@ -62,12 +71,32 @@ function comprimirParaEnviar(imagen, ladoMaximo, bytesMaximos) {
   return resultado;
 }
 
+function comprimirParaEnviar(imagen, ladoMaximo, bytesMaximos) {
+  return comprimir(imagen, ladoMaximo, bytesMaximos, CALIDADES_ENVIO, LADO_MINIMO);
+}
+
 /* La foto pequeña que se queda en este móvil */
 function crearFotoPropia(imagen) {
-  return dibujarReducida(imagen, LADO_FOTO, CALIDAD_FOTO_PROPIA);
+  return comprimir(imagen, LADO_FOTO, BYTES_OBJETIVO_FOTO_PROPIA, CALIDADES_FOTO_PROPIA, LADO_MINIMO_FOTO_PROPIA);
+}
+
+/* Si cabe en el tope de todas, contando que sustituye a "anterior". Una que no ocupa más siempre cabe (sin DOM) */
+function cabeFotoPropia(foto, anterior) {
+  const ocupaba = anterior ? anterior.length : 0;
+  if (foto.length <= ocupaba) { return true; }
+  let total = foto.length - ocupaba + letrasDeFotosDeRecetas();
+  for (let i = 0; i < datos.productos.length; i++) {
+    total += datos.productos[i].imagen ? datos.productos[i].imagen.length : 0;
+  }
+  return total <= LETRAS_MAXIMAS_DE_FOTOS;
 }
 
 function abrirImagen(archivo) {
+  return cargarImagen(URL.createObjectURL(archivo));
+}
+
+/* "direccion" puede ser la de un archivo (blob:) o una data: */
+function cargarImagen(direccion) {
   function leer(resolver, rechazar) {
     const imagen = new Image();
     function alCargar() {
@@ -80,7 +109,7 @@ function abrirImagen(archivo) {
     }
     imagen.onload = alCargar;
     imagen.onerror = alFallar;
-    imagen.src = URL.createObjectURL(archivo);
+    imagen.src = direccion;
   }
   return new Promise(leer);
 }

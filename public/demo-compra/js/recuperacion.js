@@ -1,5 +1,5 @@
 "use strict";
-/* Códigos para recuperar el acceso (solo Papá y Mamá). Los códigos nunca se guardan en el móvil */
+/* Códigos para recuperar el acceso (solo administradores). Los códigos nunca se guardan en el móvil */
 
 /* Los recién creados, solo mientras están en pantalla */
 const recuperacionVista = { texto: "" };
@@ -15,13 +15,22 @@ function textoCodigosQueQuedan(estado) {
   return "Te quedan " + estado.quedan + " códigos sin usar (creados el " + fecha + ").";
 }
 
+/* "" si en la familia no hay más administradores */
+function consejoDeRecuperacion() {
+  const administradores = administradoresActivos();
+  for (let i = 0; i < administradores.length; i++) {
+    if (administradores[i] !== sincro.sesion.usuario) {
+      return "Lo más seguro es que " + nombreDe(administradores[i]) +
+        " tenga también la app: así cada uno puede invitar al otro.";
+    }
+  }
+  return "";
+}
+
 function pintarTextosDeRecuperacion() {
-  const usuario = sincro.sesion.usuario;
-  const otro = usuario === ADMINISTRADORES[0] ? ADMINISTRADORES[1] : ADMINISTRADORES[0];
   porId("recuperacion-explicacion").textContent = "Si pierdes este móvil o se borra la app, con un código vuelves a entrar como " +
-    usuario + " sin depender de nadie. Cada código sirve una sola vez.";
-  porId("recuperacion-consejo").textContent =
-    "Lo más seguro es que " + otro + " tenga también la app: así cada uno puede invitar al otro.";
+    nombreDe(sincro.sesion.usuario) + " sin depender de nadie. Cada código sirve una sola vez.";
+  porId("recuperacion-consejo").textContent = consejoDeRecuperacion();
 }
 
 function ponerCodigos(codigos) {
@@ -65,7 +74,7 @@ async function crearCodigosNuevos() {
 }
 
 function textoParaGuardarCodigos() {
-  return "Códigos de recuperación de La compra (" + sincro.sesion.usuario + "):\n" + recuperacionVista.texto;
+  return "Códigos de recuperación de La compra (" + nombreDe(sincro.sesion.usuario) + "):\n" + recuperacionVista.texto;
 }
 
 async function copiarCodigos() {

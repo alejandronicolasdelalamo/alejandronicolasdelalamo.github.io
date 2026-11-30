@@ -73,9 +73,19 @@ function unidadesPermitidas(nombre) {
   return unidades;
 }
 
-/* El precio de ejemplo solo vale para la unidad habitual del producto; null si no se conoce */
+/* Hay un precio por producto y súper: el id es siempre el mismo en todos los móviles */
+function idPrecio(productoId, tienda) {
+  return "precio:" + productoId + ":" + tienda;
+}
+
+/*
+ * Lo que costaría la línea según el último precio visto en ese súper; null si no se conoce para esa unidad.
+ * "producto.precios" es de versiones anteriores: ya no se escribe y solo sirve de reserva.
+ */
 function precioLinea(linea, tienda) {
   const producto = productoPorId(linea.productoId);
+  const visto = datos.precios[posicionPor(datos.precios, "id", idPrecio(producto.id, tienda))];
+  if (visto && visto.unidad === linea.unidad) { return visto.precio * linea.cantidad; }
   if (producto.unidad !== linea.unidad || producto.precios[tienda] === undefined) { return null; }
   return producto.precios[tienda] * linea.cantidad;
 }
@@ -141,7 +151,7 @@ function guardarEnCasa(producto, ubicacion) {
   if (producto.cuenta) {
     ponerCantidad(existencia, cantidadSegunEstado(producto.cuenta, "hay"));
   } else {
-    existencia.estado = "hay";
+    ponerEstado(existencia, "hay");
   }
 }
 
@@ -168,10 +178,21 @@ function tiendasPorDefecto() {
   return tiendas;
 }
 
+/* Las secciones añadidas a la app después de guardar el orden van al final: sin ellas, sus productos no salen */
+function completarSecciones(tienda) {
+  const orden = tienda.ordenSecciones.slice();
+  for (let i = 0; i < SECCIONES.length; i++) {
+    if (!orden.includes(SECCIONES[i].id)) { orden.push(SECCIONES[i].id); }
+  }
+  tienda.ordenSecciones = orden;
+}
+
 /* Datos sin nada apuntado todavía */
 function datosVacios() {
   return {
     version: VERSION_DATOS, productos: [], existencias: [], pendientes: [], compras: [], salidas: [],
-    corregidos: [], plantillas: [], tiendas: tiendasPorDefecto()
+    corregidos: [], plantillas: [], precios: [], ofertas: [], intereses: [], tarjetas: [], presupuesto: [], recetasFavoritas: [],
+    platos: [], ajustesRecetas: [], recetasPropias: [],
+    tiendas: tiendasPorDefecto()
   };
 }

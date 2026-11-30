@@ -1,15 +1,15 @@
 "use strict";
-/* Pestaña Ideas y ofertas */
+/* La hoja de Habituales (la estrella de la Lista) y las plantillas guardadas. Por dentro se sigue llamando "ideas" */
 
-function renderizarBotonIdeas(vista) {
-  const elegidos = vista === "ideas" ? pedidosElegidos().length : 0;
+/* Con una plantilla abierta, el botón de abajo añade lo marcado */
+function renderizarBotonIdeas() {
+  const elegidos = ui.plantillaAbierta ? pedidosElegidos().length : 0;
   porId("zona-ideas").hidden = elegidos === 0;
   porId("boton-ideas").textContent = textoBotonIdeas(elegidos);
 }
 
 function textoBotonIdeas(elegidos) {
-  if (!ui.plantillaAbierta) { return "Añadir seleccionados (" + elegidos + ")"; }
-  return elegidos === 1 ? "Añadir la que falta" : "Añadir las " + elegidos + " que faltan";
+  return "Añadir " + elegidos + " a la lista";
 }
 
 /* ---------- Ideas ---------- */
@@ -24,15 +24,19 @@ function productosFavoritos(buscado) {
   return resultado.sort(compararNombre);
 }
 
-/* Productos presentes en dos o más compras del historial, calculados cada vez */
-function productosFrecuentes() {
+/* Productos presentes en dos o más compras del historial, de más a menos veces; se calcula cada vez */
+function productosCompradosVariasVeces() {
   const frecuentes = [];
   for (let i = 0; i < datos.productos.length; i++) {
     if (datos.productos[i].retirado) { continue; }
     const veces = diasDeCompra(datos.productos[i].id).length;
     if (veces > 1) { frecuentes.push({ producto: datos.productos[i], veces: veces }); }
   }
-  return frecuentes.sort(compararVeces).slice(0, MAXIMO_FRECUENTES);
+  return frecuentes.sort(compararVeces);
+}
+
+function productosFrecuentes() {
+  return productosCompradosVariasVeces().slice(0, MAXIMO_FRECUENTES);
 }
 
 function compararVeces(primero, segundo) {
@@ -48,23 +52,15 @@ function lineasVigentes(plantilla) {
   return lineas;
 }
 
-/* Pedidos marcados en la pantalla de Ideas que se está viendo */
+/* Lo marcado en la plantilla abierta */
 function pedidosElegidos() {
   const elegidos = [];
-  if (ui.plantillaAbierta) {
-    const lineas = lineasVigentes(buscarPorId(datos.plantillas, ui.plantillaAbierta));
-    for (let i = 0; i < lineas.length; i++) {
-      const linea = lineas[i];
-      if (estaMarcada(linea.productoId)) {
-        const tienda = elegirTienda(productoPorId(linea.productoId), null);
-        elegidos.push({ productoId: linea.productoId, cantidad: linea.cantidad, unidad: linea.unidad, tienda: tienda });
-      }
-    }
-    return elegidos;
-  }
-  if (ui.pastilla === "favoritos" || ui.pastilla === "frecuentes") {
-    for (let i = 0; i < datos.productos.length; i++) {
-      if (ui.seleccion[datos.productos[i].id]) { elegidos.push(pedidoDe(datos.productos[i])); }
+  const lineas = lineasVigentes(buscarPorId(datos.plantillas, ui.plantillaAbierta));
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
+    if (estaMarcada(linea.productoId)) {
+      const tienda = elegirTienda(productoPorId(linea.productoId), null);
+      elegidos.push({ productoId: linea.productoId, cantidad: linea.cantidad, unidad: linea.unidad, tienda: tienda });
     }
   }
   return elegidos;
@@ -81,71 +77,102 @@ function estaMarcada(productoId) {
   return elegida === undefined ? !tenemosEnCasa(productoId) : elegida;
 }
 
-function crearFilaElegible(casilla, cuerpo) {
-  const fila = crear("li", "elegible");
-  fila.append(casilla, cuerpo);
+/* Casilla con su texto a la vista: marcarla todavía no añade nada */
+function crearCasillaDeLista(accion, producto, marcada) {
+  const casilla = crearCasilla(accion, producto.id, marcada, "Añadir a la lista: " + producto.nombre);
+  casilla.classList.add("casilla-texto");
+  casilla.appendChild(crear("span", "", "Añadir a la lista"));
+  return casilla;
+}
+
+/* El nombre abre la ficha y debajo va la casilla */
+function crearFilaElegible(producto, descripcion, casilla) {
+  const fila = crear("li", "fila-compacta fila-elegible");
+  const cuerpo = crear("div", "fila-compacta-cuerpo");
+  cuerpo.appendChild(crearBotonFicha(producto, descripcion));
+  fila.appendChild(cuerpo);
+  fila.appendChild(casilla);
   return fila;
 }
 
 function crearEstrella(producto) {
-  const estrella = crearBoton("boton estrella", "alternarFavorito", producto.id);
+  const estrella = crearBoton("boton boton-borde boton-icono estrella", "alternarFavorito", producto.id);
   estrella.setAttribute("aria-pressed", String(producto.favorito));
   estrella.setAttribute("aria-label", "Favorito: " + producto.nombre);
-  estrella.append(crearIcono(ICONO_ESTRELLA, 20), "Favorito");
+  estrella.appendChild(crearIcono(ICONO_ESTRELLA, 24));
   return estrella;
 }
 
+/* La fila entera añade el producto de un toque; al lado, su estrella */
 function crearFilaIdea(producto, nota) {
-  const casilla = crearCasilla("seleccionar", producto.id, Boolean(ui.seleccion[producto.id]), "Seleccionar " + producto.nombre);
-  const cuerpo = crear("div", "cuerpo");
-  const descripcion = textoCantidad(pedidoHabitual(producto)) + (nota ? " · " + nota : "");
-  cuerpo.append(crearBotonFicha(producto, descripcion), crearEstrella(producto));
-  return crearFilaElegible(casilla, cuerpo);
+  const anadir = crearBoton("fila-compacta-cuerpo habitual-anadir", "anadirHabitual", producto.id);
+  let descripcion = textoCantidad(pedidoHabitual(producto)) + (nota ? " · " + nota : "");
+  if (pendienteDeProducto(producto.id)) { descripcion += " · ya está en la lista"; }
+  anadir.setAttribute("aria-label", "Añadir a la lista: " + producto.nombre + ", " + descripcion);
+  const textos = crear("span", "habitual-textos");
+  textos.append(crear("span", "fila-compacta-nombre", producto.nombre), crear("span", "fila-compacta-meta", descripcion));
+  anadir.append(textos, crearIcono(ICONO_MAS, 22));
+  const fila = crear("li", "fila-compacta habitual-fila");
+  fila.append(anadir, crearEstrella(producto));
+  return fila;
 }
 
 function pintarFavoritos(contenedor) {
   const buscado = porId("buscar-favoritos").value.trim();
   const productos = productosFavoritos(buscado);
-  const lista = crear("ul", "simple");
+  const lista = crear("ul", "filas");
   for (let i = 0; i < productos.length; i++) {
     lista.appendChild(crearFilaIdea(productos[i], ""));
   }
-  const vacio = buscado ? "No hay ningún producto con ese nombre." : "Marca productos con la estrella para verlos aquí.";
-  contenedor.appendChild(productos.length > 0 ? lista : crear("p", "vacio", vacio));
+  if (productos.length > 0) {
+    contenedor.appendChild(lista);
+  } else if (buscado) {
+    contenedor.appendChild(crear("p", "vacio", "No hay ningún producto con ese nombre."));
+  } else {
+    contenedor.appendChild(crearEstadoVacio(ICONO_ESTRELLA, "Todavía no hay favoritos",
+      "Busca un producto arriba y márcalo con la estrella.", null));
+  }
 }
 
 function pintarFrecuentes(contenedor) {
   const frecuentes = productosFrecuentes();
-  const lista = crear("ul", "simple");
+  if (frecuentes.length === 0) {
+    contenedor.appendChild(crearEstadoVacio(ICONO_ESTRELLA, "Todavía no hay frecuentes",
+      "Aquí saldrá lo que compréis dos veces o más.", null));
+    return;
+  }
+  const lista = crear("ul", "filas");
   for (let i = 0; i < frecuentes.length; i++) {
     lista.appendChild(crearFilaIdea(frecuentes[i].producto, "comprado " + frecuentes[i].veces + " veces"));
   }
   contenedor.append(crear("p", "nota", "Calculado con vuestro historial de compras."), lista);
 }
 
+function crearBotonDePlantilla(plantilla, accion) {
+  const boton = crearBoton("boton boton-borde boton-ancho plantilla", accion, plantilla.id);
+  boton.append(crear("span", "", plantilla.nombre), crear("span", "meta", textoProductos(lineasVigentes(plantilla).length)));
+  return boton;
+}
+
 function pintarPlantillas(contenedor) {
   const plantillas = filtrarPor(datos.plantillas, "tipo", ui.pastilla);
   for (let i = 0; i < plantillas.length; i++) {
-    const boton = crearBoton("boton boton-borde boton-ancho plantilla", "abrirPlantilla", plantillas[i].id);
-    boton.append(crear("span", "", plantillas[i].nombre), crear("span", "meta", textoProductos(lineasVigentes(plantillas[i]).length)));
-    contenedor.appendChild(boton);
+    contenedor.appendChild(crearBotonDePlantilla(plantillas[i], "abrirPlantilla"));
   }
 }
 
 function crearFilaPlantilla(linea) {
   const producto = productoPorId(linea.productoId);
-  const casilla = crearCasilla("marcarLinea", producto.id, estaMarcada(producto.id), "Añadir " + producto.nombre);
+  const casilla = crearCasillaDeLista("marcarLinea", producto, estaMarcada(producto.id));
   let nota = textoCantidad(linea);
   if (tenemosEnCasa(producto.id)) { nota += " · ya tenéis"; }
   if (pendienteDeProducto(producto.id)) { nota += " · ya está en la lista"; }
-  const cuerpo = crear("div", "cuerpo");
-  cuerpo.appendChild(crearBotonFicha(producto, nota));
-  return crearFilaElegible(casilla, cuerpo);
+  return crearFilaElegible(producto, nota, casilla);
 }
 
 function pintarPlantillaAbierta(contenedor) {
   const plantilla = buscarPorId(datos.plantillas, ui.plantillaAbierta);
-  const lista = crear("ul", "simple apartado");
+  const lista = crear("ul", "filas apartado");
   const lineas = lineasVigentes(plantilla);
   for (let i = 0; i < lineas.length; i++) {
     lista.appendChild(crearFilaPlantilla(lineas[i]));
@@ -162,20 +189,37 @@ function pintarPlantillaAbierta(contenedor) {
   contenedor.append(crear("h3", "nota", "Pasos"), pasos);
 }
 
+/* "Listas" solo sale si hay alguna: la app no permite crearlas */
+function pastillaConContenido(id) {
+  const siempre = id === "favoritos" || id === "frecuentes";
+  return siempre || filtrarPor(datos.plantillas, "tipo", id).length > 0;
+}
+
 function renderizarPastillas() {
   const contenedor = porId("pastillas");
   contenedor.replaceChildren();
+  if (!pastillaConContenido(ui.pastilla)) { ui.pastilla = "favoritos"; }
   for (let i = 0; i < PASTILLAS.length; i++) {
-    /* Las ofertas son inventadas: solo en la demostración */
-    if (PASTILLAS[i].id === "ofertas" && !esDemo()) { continue; }
-    const activa = ui.pastilla === PASTILLAS[i].id;
-    contenedor.appendChild(crearFicha("elegirPastilla", PASTILLAS[i].id, PASTILLAS[i].nombre, activa));
+    if (!pastillaConContenido(PASTILLAS[i].id)) { continue; }
+    const segmento = crearBoton("segmento", "elegirPastilla", PASTILLAS[i].id, PASTILLAS[i].nombre);
+    segmento.setAttribute("aria-pressed", String(ui.pastilla === PASTILLAS[i].id));
+    contenedor.appendChild(segmento);
   }
 }
 
+/* Una receta guardada se abre desde Recetas: sin segmentos y con su propio título */
+function plantillaAbiertaEsReceta() {
+  return Boolean(ui.plantillaAbierta) && buscarPorId(datos.plantillas, ui.plantillaAbierta).tipo === "receta";
+}
+
 function renderizarIdeas() {
-  renderizarPastillas();
-  porId("zona-buscar-favoritos").hidden = ui.pastilla !== "favoritos";
+  /* Otro móvil ha podido borrar la que se estaba viendo */
+  if (ui.plantillaAbierta && !buscarPorId(datos.plantillas, ui.plantillaAbierta)) { ui.plantillaAbierta = null; }
+  const esReceta = plantillaAbiertaEsReceta();
+  if (!esReceta) { renderizarPastillas(); }
+  porId("hoja-habituales-titulo").textContent = esReceta ? "Receta guardada" : "Habituales";
+  porId("pastillas").hidden = esReceta;
+  porId("zona-buscar-favoritos").hidden = Boolean(ui.plantillaAbierta) || ui.pastilla !== "favoritos";
   const contenedor = porId("ideas");
   contenedor.replaceChildren();
   if (ui.plantillaAbierta) {
@@ -184,44 +228,60 @@ function renderizarIdeas() {
     pintarFavoritos(contenedor);
   } else if (ui.pastilla === "frecuentes") {
     pintarFrecuentes(contenedor);
-  } else if (ui.pastilla === "ofertas") {
-    pintarOfertas(contenedor);
   } else {
     pintarPlantillas(contenedor);
   }
+  renderizarBotonIdeas();
 }
 
-function irArriba() {
+/* ---------- La hoja ---------- */
+function mostrarHojaDeHabituales() {
+  renderizarIdeas();
+  abrirMenu("hoja-habituales", "boton-habituales");
+  llevarAvisoA(porId("hoja-habituales").firstElementChild);
+}
+
+function abrirHabituales() {
+  ocultarAviso();
+  ui.plantillaAbierta = null;
+  porId("buscar-favoritos").value = "";
+  mostrarHojaDeHabituales();
+}
+
+function alCerrarHojaDeHabituales() {
+  ui.plantillaAbierta = null;
+  devolverAviso();
+}
+
+function subirHojaDeHabituales() {
   ocultarAviso();
   renderizar();
-  porId("contenido").scrollTop = 0;
+  porId("hoja-habituales").scrollTop = 0;
 }
 
 function elegirPastilla(pastilla) {
   ui.pastilla = pastilla;
   ui.plantillaAbierta = null;
-  ui.seleccion = {};
-  irArriba();
+  subirHojaDeHabituales();
 }
 
 function abrirPlantilla(valor) {
   ui.plantillaAbierta = valor;
   ui.marcas = {};
-  irArriba();
+  subirHojaDeHabituales();
   porId("plantilla-titulo").focus({ preventScroll: true });
 }
 
-/* El foco vuelve al botón de la plantilla que estaba abierta */
+/* El foco vuelve al botón de la plantilla que estaba abierta; una receta guardada cierra la hoja */
 function cerrarPlantilla() {
+  if (plantillaAbiertaEsReceta()) {
+    cerrarHoja("hoja-habituales");
+    return;
+  }
   const cerrada = ui.plantillaAbierta;
   ui.plantillaAbierta = null;
-  irArriba();
+  subirHojaDeHabituales();
   porId("ideas").querySelector('[data-valor="' + cerrada + '"]').focus();
-}
-
-function seleccionar(valor) {
-  ui.seleccion[valor] = !ui.seleccion[valor];
-  renderizar();
 }
 
 function marcarLinea(valor) {
@@ -236,8 +296,26 @@ function alternarFavorito(valor) {
   terminarCambio();
 }
 
+/*
+ * Un toque añade uno. Mientras el aviso sigue a la vista, lo siguiente se suma a él y un solo Deshacer
+ * lo quita todo. Lo que ya está en la lista no se duplica
+ */
+let grupoDeHabituales = null;
+
+function anadirHabitual(productoId) {
+  const sigue = grupoDeHabituales !== null && ui.deshacer === grupoDeHabituales.cambio;
+  if (!sigue) { grupoDeHabituales = { cambio: iniciarCambio(), lineas: [] }; }
+  const producto = productoPorId(productoId);
+  const yaEstaba = Boolean(pendienteDeProducto(productoId));
+  grupoDeHabituales.lineas.push(yaEstaba ?
+    producto.nombre + ": ya estaba en la lista" : lineaPendiente(anadirPendiente(pedidoDe(producto))));
+  terminarCambio();
+  mostrarAviso("Añadido a la lista", grupoDeHabituales.lineas, grupoDeHabituales.cambio);
+}
+
 /* Lo que ya está en la lista no se duplica al venir de una lista o receta */
-function anadirDePlantilla(pedidos) {
+function anadirIdeas() {
+  const pedidos = pedidosElegidos();
   const copia = iniciarCambio();
   const lineas = [];
   for (let i = 0; i < pedidos.length; i++) {
@@ -250,101 +328,4 @@ function anadirDePlantilla(pedidos) {
   registrarCambio();
   cerrarPlantilla();
   mostrarAviso("Añadido a la lista", lineas, copia);
-}
-
-function anadirIdeas() {
-  const pedidos = pedidosElegidos();
-  if (ui.plantillaAbierta) {
-    anadirDePlantilla(pedidos);
-    return;
-  }
-  ui.seleccion = {};
-  anadirVarios("Añadido a la lista", pedidos);
-}
-
-/* ---------- Ofertas ---------- */
-function crearOferta(oferta, posicion) {
-  const tarjeta = crear("li", "oferta");
-  const antes = crear("span", "precio-antes", "Antes ");
-  antes.appendChild(crear("s", "", formatearPrecio(oferta.antes)));
-  const precios = crear("p", "precios");
-  precios.append(antes, crear("span", "precio-ahora", "Ahora " + formatearPrecio(oferta.ahora)));
-  const anadir = crearBoton("boton boton-borde", "anadirOferta", posicion, "Añadir a la lista");
-  anadir.setAttribute("aria-label", "Añadir a la lista: " + oferta.nombre + " de " + oferta.tienda);
-  const botones = crear("div", "par");
-  botones.appendChild(anadir);
-  const producto = productoPorNombre(oferta.nombre);
-  if (producto) {
-    const ficha = crearBoton("boton boton-borde", "abrirFicha", producto.id, "Ver ficha");
-    ficha.setAttribute("aria-label", "Ver ficha de " + oferta.nombre);
-    botones.appendChild(ficha);
-  }
-  tarjeta.append(
-    crear("h3", "", oferta.nombre + " en " + oferta.tienda),
-    crear("p", "meta", oferta.formato + " · Ejemplo"),
-    precios,
-    botones
-  );
-  return tarjeta;
-}
-
-function agregarApartadoOfertas(contenedor, titulo, tarjetas) {
-  if (tarjetas.length === 0) { return; }
-  const apartado = crearTarjeta("apartado");
-  const lista = crear("ul", "ofertas");
-  for (let i = 0; i < tarjetas.length; i++) {
-    lista.appendChild(tarjetas[i]);
-  }
-  apartado.append(crear("h2", "", titulo), lista);
-  contenedor.appendChild(apartado);
-}
-
-function precioMinimo(precios) {
-  let minimo = precios[0][1];
-  for (let i = 1; i < precios.length; i++) {
-    minimo = Math.min(minimo, precios[i][1]);
-  }
-  return minimo;
-}
-
-function crearComparativa(comparativa) {
-  const lista = crear("ul", "simple apartado");
-  for (let i = 0; i < comparativa.precios.length; i++) {
-    const tienda = comparativa.precios[i][0];
-    const precio = comparativa.precios[i][1];
-    const barato = precio === precioMinimo(comparativa.precios);
-    const fila = crear("li", barato ? "mas-barato" : "");
-    fila.append(crear("span", "info", tienda + (barato ? " · Más barato" : "")), crear("span", "precio", formatearPrecio(precio)));
-    lista.appendChild(fila);
-  }
-  return lista;
-}
-
-function pintarOfertas(contenedor) {
-  const aviso = crear("p", "aviso-ejemplo");
-  aviso.append(crearIcono(PRIORIDADES[0].icono, 28), crear("span", "", "Precios inventados de ejemplo. No son ofertas reales."));
-  contenedor.append(aviso, crear("p", "nota", "Actualizado (fecha de ejemplo): " + textoFechaLarga(HOY)));
-  const vigiladas = [];
-  const otras = [];
-  for (let i = 0; i < OFERTAS.length; i++) {
-    const tarjeta = crearOferta(OFERTAS[i], i);
-    const producto = productoPorNombre(OFERTAS[i].nombre);
-    if (producto && producto.vigilado) {
-      vigiladas.push(tarjeta);
-    } else {
-      otras.push(tarjeta);
-    }
-  }
-  agregarApartadoOfertas(contenedor, "De tus productos vigilados", vigiladas);
-  agregarApartadoOfertas(contenedor, "Otras ofertas", otras);
-  contenedor.append(crear("h2", "", "Comparar precios"), crear("p", "nota", "Precios inventados de ejemplo."));
-  for (let i = 0; i < COMPARATIVAS.length; i++) {
-    contenedor.append(crear("h3", "nota", COMPARATIVAS[i].producto), crearComparativa(COMPARATIVAS[i]));
-  }
-}
-
-function anadirOferta(valor) {
-  const oferta = OFERTAS[Number(valor)];
-  const producto = obtenerProducto(oferta.nombre, oferta.unidad);
-  anadirVarios("Añadido a la lista", [{ productoId: producto.id, cantidad: oferta.cantidad, unidad: oferta.unidad, tienda: oferta.tienda }]);
 }

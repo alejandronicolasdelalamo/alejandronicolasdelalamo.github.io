@@ -18,7 +18,7 @@ const SECCIONES = [
   { id: "panaderia", nombre: "Panadería", ubicacion: "almacen", icono: "M5 11C2 10 3 5 8 5h8c5 0 6 5 3 6v8H5zM9 9l2 3M14 9l2 3" },
   { id: "lacteos", nombre: "Lácteos y huevos", ubicacion: "nevera", icono: "M8 3h8v3l2 4v11H6V10l2-4zM8 6h8M6 13h12" },
   { id: "carne", nombre: "Carne", ubicacion: "nevera", icono: "M14 4c4 0 7 3 7 6 0 5-6 6-9 5l-3 3a2 2 0 1 1-3 1 2 2 0 1 1 1-3l3-3c-1-4 0-9 4-9z" },
-  { id: "despensa", nombre: "Despensa", ubicacion: "almacen", icono: "M7 3h10v3H7zM6 9l1-3h10l1 3v12H6zM6 12h12M6 17h12" },
+  { id: "despensa", nombre: "Básicos y secos", ubicacion: "almacen", icono: "M7 3h10v3H7zM6 9l1-3h10l1 3v12H6zM6 12h12M6 17h12" },
   { id: "congelados", nombre: "Congelados", ubicacion: "congelador", icono: "M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3" },
   { id: "bebidas", nombre: "Bebidas", ubicacion: "almacen", icono: "M6 7h10v14H6zM16 10h3v7h-3M9 11v6M13 11v6M6 7c0-5 10-5 10 0" },
   { id: "limpieza", nombre: "Limpieza", ubicacion: "bano", icono: "M9 9h6l2 4v8H7v-8zM10 9V5h4v4M10 5H6l-1 3M17 4h3M17 7l3 1" },
@@ -28,11 +28,30 @@ const SECCIONES = [
   { id: "mascotas", nombre: "Mascotas", ubicacion: "almacen", icono: "M12 12c-3 0-6 4-6 6s2 3 6 1c4 2 6 1 6-1s-3-6-6-6zM5 11h.01M9 6h.01M15 6h.01M19 11h.01" },
   { id: SIN_CLASIFICAR, nombre: "Sin clasificar", ubicacion: "almacen", icono: "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 3M12 19h.01" }
 ];
+/* Cómo se llama cada zona de la casa en todo lo que se pinta */
+const NOMBRES_ZONA = { nevera: "Nevera", almacen: "Despensa", congelador: "Congelador", bano: "Baño" };
 const UBICACIONES = [
-  { id: "nevera", nombre: "Nevera", icono: "M6 3h12v18H6zM6 10h12M9 6v2M9 13v4" },
-  { id: "almacen", nombre: "Almacén (despensa)", icono: "M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16M8 9V6h3v3M13 15v-3h3v3" },
-  { id: "congelador", nombre: "Congelador", icono: "M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3" },
-  { id: "bano", nombre: "Baño y limpieza", icono: "M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0M7 20l-1 2M17 20l1 2" }
+  { id: "nevera", nombre: NOMBRES_ZONA.nevera, icono: "M6 3h12v18H6zM6 10h12M9 6v2M9 13v4" },
+  { id: "almacen", nombre: NOMBRES_ZONA.almacen, icono: "M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16M8 9V6h3v3M13 15v-3h3v3" },
+  { id: "congelador", nombre: NOMBRES_ZONA.congelador, icono: "M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3" },
+  { id: "bano", nombre: NOMBRES_ZONA.bano, icono: "M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0M7 20l-1 2M17 20l1 2" }
+];
+/*
+ * Lo que no se congela: [con qué empieza el nombre, trozos con los que sí se puede]. Solo vale si es lo
+ * primero del nombre: "arroz con leche" o "salsa de tomate" son otra cosa
+ */
+const YA_PREPARADO = ["congelad", "almibar"];
+const NO_CONGELABLE = [
+  ["yogur", ["helado"]], ["leche", ["coco", "condensada", "evaporada", "polvo"]], ["huevo", []],
+  ["lechuga", []], ["rucula", []], ["canonigo", []], ["escarola", []], ["endibia", []], ["brote", []],
+  ["ensalada", []], ["espinaca", []], ["pepino", []],
+  ["tomate", ["frito", "triturado", "concentrado", "tamizado", "pelado"]],
+  ["patata", ["frit", "pure", "cocida"]], ["mayonesa", []], ["queso fresco", []], ["queso de burgos", []],
+  ["manzana", []], ["pera", []], ["platano", []], ["banana", []], ["naranja", []], ["mandarina", []],
+  ["clementina", []], ["limon", []], ["lima", []], ["pomelo", []], ["kiwi", []], ["melocoton", []],
+  ["nectarina", []], ["paraguaya", []], ["albaricoque", []], ["ciruela", []], ["cereza", []],
+  ["uva", ["pasa"]], ["fresa", []], ["freson", []], ["sandia", []], ["melon", []], ["pina", []],
+  ["mango", []], ["aguacate", []], ["caqui", []], ["granada", []], ["higo", ["seco"]]
 ];
 const ESTADOS_CASA = [
   { id: "hay", nombre: "Hay" },
@@ -76,15 +95,32 @@ const ICONO_SIN_ENVIAR = "M12 3a9 9 0 1 0 .01 0zM6 6l12 12";
 const PASTILLAS = [
   { id: "favoritos", nombre: "Favoritos" },
   { id: "frecuentes", nombre: "Frecuentes" },
-  { id: "lista", nombre: "Listas" },
-  { id: "receta", nombre: "Recetas" },
-  { id: "ofertas", nombre: "Ofertas" }
+  { id: "lista", nombre: "Listas" }
+];
+/* ---------- Ofertas ---------- */
+const FIN_DOMINGO = "domingo";
+const FIN_OTRA_FECHA = "otra";
+/* Cuándo acaba una oferta: "dias" desde hoy */
+const FINES_DE_OFERTA = [
+  { id: FIN_DOMINGO, nombre: "Domingo" },
+  { id: "semana", nombre: "1 semana", dias: 7 },
+  { id: "quincena", nombre: "2 semanas", dias: 14 },
+  { id: FIN_OTRA_FECHA, nombre: "Otra fecha" }
+];
+/* Páginas oficiales. La de Ahorramás es solo su portada; de Mercadona no hemos encontrado folleto */
+const FOLLETOS = [
+  { tienda: "Día", texto: "Folleto", url: "https://www.dia.es/folleto" },
+  { tienda: "Carrefour", texto: "Tiendas en Madrid", url: "https://www.carrefour.es/tiendas-carrefour/comunidad-de-madrid/" },
+  { tienda: "Ahorramás", texto: "Página principal", url: "https://www.ahorramas.com/" }
 ];
 const ICONO_FLECHA = "M6 9l6 6 6-6";
 const ICONO_MARCA = "M5 12l5 5 9-10";
 const ICONO_CERRAR = "M6 6l12 12M18 6L6 18";
 const ICONO_CARRO = "M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01";
 const ICONO_ESTRELLA = "M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.7l6.2-.9z";
+const ICONO_MAS = "M12 5v14M5 12h14";
+/* Un libro abierto: la pestaña Recetas */
+const ICONO_RECETAS = "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13";
 const ICONO_SUBIR = "M12 19V5M6 11l6-6 6 6";
 const ICONO_BAJAR = "M12 5v14M6 13l6 6 6-6";
 
@@ -163,6 +199,8 @@ const MAXIMO_MINIMO = 99;
 /* Al marcar "Hay" a mano se supone que quedan estas unidades por encima del mínimo */
 const MARGEN_HAY = 2;
 const VERSION_DATOS = 2;
+/* Presupuesto del mes como mucho: 100.000 €, en céntimos */
+const MAXIMO_PRESUPUESTO = 10000000;
 
 /* ---------- Género de los nombres para el historial (lo que no termina como se espera) ---------- */
 const NOMBRES_FEMENINOS = ["leche", "carne", "sal", "miel", "coliflor", "nuez"];
@@ -192,17 +230,6 @@ const PATRON_CANTIDAD_FINAL = /\s+x\s?(\d+)$/;
 const PATRON_UNIDAD = /^(?!bolsas? de basura)([a-z]+)(\s+y\s+medio)?\s+de\s+/;
 const PATRON_ARTICULO = /^(el|la|los|las|unos|unas)\s+/;
 
-/* ---------- Datos de ejemplo de ofertas (precios inventados) ---------- */
-const OFERTAS = [
-  { nombre: "Cerveza", formato: "Pack de 12 latas de 33 cl", tienda: "Carrefour", cantidad: 1, unidad: "pack", antes: 6.99, ahora: 5.49 },
-  { nombre: "Turrón", formato: "Tableta de turrón blando, 250 g", tienda: "Mercadona", cantidad: 1, unidad: "tableta", antes: 3.80, ahora: 2.95 },
-  { nombre: "Detergente", formato: "Bote de 40 lavados", tienda: "Día", cantidad: 1, unidad: "bote", antes: 7.50, ahora: 5.95 },
-  { nombre: "Aceite de oliva", formato: "Botella de 1 litro", tienda: "Ahorramás", cantidad: 1, unidad: "botella", antes: 8.45, ahora: 7.29 }
-];
-const COMPARATIVAS = [
-  { producto: "Cerveza, pack de 12 latas", precios: [["Carrefour", 5.49], ["Mercadona", 6.36], ["Ahorramás", 6.60], ["Día", 6.12]] },
-  { producto: "Turrón blando, 250 g", precios: [["Mercadona", 2.95], ["Carrefour", 3.45], ["Día", 3.19]] }
-];
 const AVISOS = ["Alguien añade algo a la lista", "Oferta en un producto vigilado", "Se añade algo urgente"];
 /* Cada frase se "dicta" por trozos completos, para poder parar en cualquier momento */
 const FRASES_DEMO = [
@@ -210,7 +237,7 @@ const FRASES_DEMO = [
   ["cerveza urgente", " y 2 paquetes de galletas", " en Carrefour"]
 ];
 /* Códigos inventados para el escáner simulado; el último no está en el catálogo */
-const CODIGOS_DEMO = ["8410000000017", "8410000000024", "8410000000031", "8499999999999"];
+const CODIGOS_DEMO = ["8410000000047", "8410000000023", "8410000000030", "8499999999990"];
 /* Gasto de ejemplo de meses anteriores que no aparece en el historial detallado */
 const GASTO_BASE_MESES = [
   { anio: 2026, mes: 7, importe: 412.30 },
@@ -227,6 +254,8 @@ const DURACION_SINCRONIZADO = 4000;
 const DIAS_RECIENTES = 7;
 const MILISEGUNDOS_DIA = 86400000;
 const MAXIMO_FRECUENTES = 10;
+/* Lista: productos que se proponen al escribir */
+const MAXIMO_AL_ESCRIBIR = 4;
 /* Con menos compras no se puede hablar de costumbre */
 const MINIMO_PARA_RECORDAR = 3;
 const MARGEN_RECORDATORIO = 1.2;
@@ -264,8 +293,30 @@ function marcarError(campo, errorId, hayError) {
   }
 }
 
+/* Formularios cuyo error es un mensaje aparte, sin ir enlazado a un campo */
+const ERRORES_DE_FORMULARIO = { "oferta-formulario": "oferta-error", "precio-formulario": "precio-error" };
+
+/* Un error deja de verse en cuanto se corrige: no espera a que se vuelva a pulsar el botón */
+function quitarErrorAlEscribir(evento) {
+  const campo = evento.target;
+  if (campo.getAttribute("aria-invalid") === "true") {
+    const errorId = campo.getAttribute("aria-describedby");
+    if (errorId) {
+      marcarError(campo, errorId, false);
+    } else {
+      campo.setAttribute("aria-invalid", "false");
+    }
+  }
+  if (campo.form && Object.hasOwn(ERRORES_DE_FORMULARIO, campo.form.id)) {
+    porId(ERRORES_DE_FORMULARIO[campo.form.id]).hidden = true;
+  }
+}
+
+/* En el modo compra sin pendientes no hay cabecera: el foco va al botón de volver */
 function enfocarEncabezado() {
-  porId(ui.enCompra ? "compra-tienda" : "titulo").focus({ preventScroll: true });
+  let destino = porId("titulo");
+  if (ui.enCompra) { destino = porId(porId("compra-cabecera").hidden ? "boton-volver-lista" : "compra-tienda"); }
+  destino.focus({ preventScroll: true });
 }
 
 /* El aviso encoge la zona principal y podría dejar fuera lo que tiene el foco */
@@ -307,6 +358,14 @@ function crearEtiqueta(clase, icono, texto) {
   const etiqueta = crear("span", "etiqueta " + clase);
   etiqueta.append(crearIcono(icono, 18), texto);
   return etiqueta;
+}
+
+/* Una pantalla sin nada: qué pasa y, si lo hay, qué se puede hacer */
+function crearEstadoVacio(icono, titulo, texto, boton) {
+  const estado = crear("div", "estado-vacio");
+  estado.append(crearIcono(icono, 44), crear("h2", "", titulo), crear("p", "", texto));
+  if (boton) { estado.appendChild(boton); }
+  return estado;
 }
 
 /* Casilla redondeada con la marca, usada en todos los elementos marcables */
@@ -427,11 +486,6 @@ function crearFicha(accion, valor, texto, pulsada) {
   return ficha;
 }
 
-function crearCartel(elemento, icono, nombre, total) {
-  elemento.append(crearIcono(icono, 28), crear("span", "cartel-nombre", nombre), crear("span", "cartel-total", String(total)));
-  return elemento;
-}
-
 /* La dirección llega de fuera: solo valen las imágenes de Open Food Facts */
 const PATRON_FOTO_OFF = /^https:\/\/images\.openfoodfacts\.org\/images\/products\/[A-Za-z0-9_./-]+$/;
 const MAXIMA_DIRECCION_FOTO = 300;
@@ -442,12 +496,13 @@ function esUrlDeOpenFoodFacts(url) {
 
 /* Si no hay foto propia y sí una de Open Food Facts que sirva */
 function usaFotoDeFuera(producto) {
-  return !producto.imagen && Boolean(producto.fotoFuente) && esUrlDeOpenFoodFacts(producto.fotoFuente.url);
+  return !fotoNuestra(producto) && Boolean(producto.fotoFuente) && esUrlDeOpenFoodFacts(producto.fotoFuente.url);
 }
 
 /* La propia manda sobre la de Open Food Facts; null: se pinta el dibujo */
 function fotoDe(producto) {
-  if (producto.imagen) { return producto.imagen; }
+  const nuestra = fotoNuestra(producto);
+  if (nuestra) { return nuestra; }
   return usaFotoDeFuera(producto) ? producto.fotoFuente.url : null;
 }
 
@@ -456,6 +511,8 @@ function crearFoto(direccion, clase, crearSustituto) {
   const foto = crear("img", clase);
   function alFallar() { foto.replaceWith(crearSustituto()); }
   foto.addEventListener("error", alFallar);
+  /* Antes de la dirección: a quien sirve las fotos de fuera no se le dice desde dónde se piden */
+  foto.referrerPolicy = "no-referrer";
   foto.src = direccion;
   foto.alt = "";
   return foto;
@@ -585,9 +642,19 @@ function unidadesPermitidas(nombre) {
   return unidades;
 }
 
-/* El precio de ejemplo solo vale para la unidad habitual del producto; null si no se conoce */
+/* Hay un precio por producto y súper: el id es siempre el mismo en todos los móviles */
+function idPrecio(productoId, tienda) {
+  return "precio:" + productoId + ":" + tienda;
+}
+
+/*
+ * Lo que costaría la línea según el último precio visto en ese súper; null si no se conoce para esa unidad.
+ * "producto.precios" es de versiones anteriores: ya no se escribe y solo sirve de reserva.
+ */
 function precioLinea(linea, tienda) {
   const producto = productoPorId(linea.productoId);
+  const visto = datos.precios[posicionPor(datos.precios, "id", idPrecio(producto.id, tienda))];
+  if (visto && visto.unidad === linea.unidad) { return visto.precio * linea.cantidad; }
   if (producto.unidad !== linea.unidad || producto.precios[tienda] === undefined) { return null; }
   return producto.precios[tienda] * linea.cantidad;
 }
@@ -653,7 +720,7 @@ function guardarEnCasa(producto, ubicacion) {
   if (producto.cuenta) {
     ponerCantidad(existencia, cantidadSegunEstado(producto.cuenta, "hay"));
   } else {
-    existencia.estado = "hay";
+    ponerEstado(existencia, "hay");
   }
 }
 
@@ -680,11 +747,22 @@ function tiendasPorDefecto() {
   return tiendas;
 }
 
+/* Las secciones añadidas a la app después de guardar el orden van al final: sin ellas, sus productos no salen */
+function completarSecciones(tienda) {
+  const orden = tienda.ordenSecciones.slice();
+  for (let i = 0; i < SECCIONES.length; i++) {
+    if (!orden.includes(SECCIONES[i].id)) { orden.push(SECCIONES[i].id); }
+  }
+  tienda.ordenSecciones = orden;
+}
+
 /* Datos sin nada apuntado todavía */
 function datosVacios() {
   return {
     version: VERSION_DATOS, productos: [], existencias: [], pendientes: [], compras: [], salidas: [],
-    corregidos: [], plantillas: [], tiendas: tiendasPorDefecto()
+    corregidos: [], plantillas: [], precios: [], ofertas: [], intereses: [], tarjetas: [], presupuesto: [], recetasFavoritas: [],
+    platos: [], ajustesRecetas: [], recetasPropias: [],
+    tiendas: tiendasPorDefecto()
   };
 }
 
@@ -737,15 +815,27 @@ function porEncimaDelMinimo(existencia) {
   return Boolean(cuenta) && existencia.cantidad > cuenta.minimo;
 }
 
+/* Lo que vuelve a haber deja de constar como tirado */
+function olvidarTirado(existencia) {
+  if (existencia.tirado) { delete existencia.tirado; }
+}
+
+/* El estado de lo que no se cuenta */
+function ponerEstado(existencia, estado) {
+  existencia.estado = estado;
+  if (estado !== "acabado") { olvidarTirado(existencia); }
+}
+
 /* Coloca un estado sin disparar la reposición */
 function fijarEstado(existencia, estado) {
   const cuenta = cuentaDe(existencia);
   if (!cuenta) {
-    existencia.estado = estado;
+    ponerEstado(existencia, estado);
     return;
   }
   existencia.estado = null;
   existencia.cantidad = cantidadSegunEstado(cuenta, estado);
+  if (existencia.cantidad > 0) { olvidarTirado(existencia); }
   existencia.avisoArmado = porEncimaDelMinimo(existencia);
 }
 
@@ -801,7 +891,11 @@ function ponerCantidad(existencia, cantidad) {
   function cambiar() {
     existencia.cantidad = Math.max(0, redondear(cantidad));
     /* Lo que se ha acabado no tiene fecha */
-    if (existencia.cantidad === 0) { ponerCaducidad(existencia, null, false); }
+    if (existencia.cantidad === 0) {
+      ponerCaducidad(existencia, null, false);
+    } else {
+      olvidarTirado(existencia);
+    }
   }
   return vigilarMinimo(productoPorId(existencia.productoId), existencia, cambiar);
 }
@@ -876,7 +970,7 @@ function textoReposicion(resultado) {
 }
 
 // ---------- app/js/caducidad.js ----------
-/* Caducidades: fechas, "Gastar primero" y chips de fecha */
+/* Caducidades: fechas, "Caduca antes" y chips de fecha */
 
 /* ---------- Modelo (sin DOM) ---------- */
 /* Las fechas se guardan como "AAAA-MM-DD" y se comparan siempre a las 00:00 locales */
@@ -969,12 +1063,56 @@ function ponerCaducidadDeCompra(producto, anterior) {
   }
 }
 
+function contieneAlguno(texto, trozos) {
+  for (let i = 0; i < trozos.length; i++) {
+    if (texto.includes(trozos[i])) { return true; }
+  }
+  return false;
+}
+
+function esCongelable(producto) {
+  const normal = normalizar(producto.nombre);
+  if (contieneAlguno(normal, YA_PREPARADO)) { return true; }
+  for (let i = 0; i < NO_CONGELABLE.length; i++) {
+    const coincidencia = patronPalabras(NO_CONGELABLE[i][0]).exec(normal);
+    if (coincidencia && coincidencia.index === 0) { return contieneAlguno(normal, NO_CONGELABLE[i][1]); }
+  }
+  return true;
+}
+
+/* "sinfecha" cuando no la tiene */
+function nivelDeExistencia(existencia) {
+  return existencia.caduca ? nivelCaducidad(diasHasta(existencia.caduca)) : "sinfecha";
+}
+
+/*
+ * Lo que se puede hacer con un producto según lo cerca que esté de caducar, en el orden de los botones.
+ * Lo caducado nunca se congela; sin urgencia solo cabe congelar
+ */
+function accionesDeCaducidad(producto, nivel) {
+  if (nivel === "caducado") { return ["tirar", "gastado", "mas"]; }
+  const congelar = producto.ubicacion === "nevera" && esCongelable(producto) ? ["congelar"] : [];
+  if (nivel === "gastar" || nivel === "pronto") { return ["gastado"].concat(congelar, "mas"); }
+  return congelar;
+}
+
+function sePuedeCongelar(existencia) {
+  return accionesDeCaducidad(productoPorId(existencia.productoId), nivelDeExistencia(existencia)).includes("congelar");
+}
+
 /* Deja el producto sin nada; en lo contado devuelve lo que la lista haya cambiado sola */
 function marcarAcabado(existencia) {
   if (cuentaDe(existencia)) { return ponerCantidad(existencia, 0); }
-  existencia.estado = "acabado";
+  ponerEstado(existencia, "acabado");
   ponerCaducidad(existencia, null, false);
   return null;
+}
+
+/* Tirar deja el producto como acabado y anota el día. Devuelve lo que la lista haya cambiado sola */
+function tirarExistencia(existencia) {
+  const reposicion = marcarAcabado(existencia);
+  existencia.tirado = sumarDias(0);
+  return reposicion;
 }
 
 /* La fecha estimada depende del sitio y se recalcula; la puesta a mano se conserva */
@@ -1002,14 +1140,23 @@ function compararCaducidad(primera, segunda) {
   return primera.caduca.localeCompare(segunda.caduca);
 }
 
-/* Existencias que caducan en pocos días o ya han caducado, la más urgente primero */
-function porGastarPrimero() {
+/* Todas las existencias con fecha, la que antes caduca primero */
+function porCaducidad() {
   const resultado = [];
   for (let i = 0; i < datos.existencias.length; i++) {
-    const existencia = datos.existencias[i];
-    if (existencia.caduca && diasHasta(existencia.caduca) <= DIAS_AVISO_CADUCIDAD) { resultado.push(existencia); }
+    if (datos.existencias[i].caduca) { resultado.push(datos.existencias[i]); }
   }
   return resultado.sort(compararCaducidad);
+}
+
+/* Existencias que caducan en pocos días o ya han caducado, la más urgente primero */
+function porGastarPrimero() {
+  const conFecha = porCaducidad();
+  const resultado = [];
+  for (let i = 0; i < conFecha.length; i++) {
+    if (diasHasta(conFecha[i].caduca) <= DIAS_AVISO_CADUCIDAD) { resultado.push(conFecha[i]); }
+  }
+  return resultado;
 }
 
 function chipDeFecha(caduca) {
@@ -1062,39 +1209,43 @@ function crearCampoFecha(id, caduca) {
   return etiqueta;
 }
 
-/* ---------- Pintado: Gastar primero ---------- */
+/* ---------- Pintado: Caduca antes ---------- */
 function renderizarGastarPrimero() {
   const contenedor = porId("gastar-primero");
-  const urgentes = porGastarPrimero();
+  const conFecha = porCaducidad();
   contenedor.replaceChildren();
-  contenedor.hidden = urgentes.length === 0;
+  contenedor.hidden = conFecha.length === 0;
   if (contenedor.hidden) { return; }
   const tarjetas = crear("div");
   tarjetas.id = "gastar-tarjetas";
   tarjetas.hidden = !ui.gastarAbierto;
-  pintarTarjetasGastar(tarjetas, urgentes);
+  pintarTarjetasGastar(tarjetas, conFecha);
   const titulo = crear("h3");
-  titulo.appendChild(crearBarraGastar(urgentes.length));
+  titulo.appendChild(crearBarraGastar(porGastarPrimero().length));
   contenedor.append(titulo, tarjetas);
 }
 
-/* Una sola línea que despliega las tarjetas */
-function crearBarraGastar(total) {
+/* Una sola línea que despliega las tarjetas; el número son las urgentes */
+function crearBarraGastar(urgentes) {
   const boton = crearBoton("barra-gastar", "alternarGastar");
   boton.dataset.foco = "alternarGastar";
   boton.setAttribute("aria-expanded", String(ui.gastarAbierto));
   boton.setAttribute("aria-controls", "gastar-tarjetas");
-  boton.append(crearIcono(ICONOS_CADUCIDAD.gastar, 22), crear("span", "", "Gastar primero (" + total + ")"),
-    crearIcono(ICONO_DESPLEGAR, 22, "flecha"));
+  boton.append(crearIcono(ICONOS_CADUCIDAD.gastar, 22), crear("span", "barra-gastar-texto", "Caduca antes"));
+  if (urgentes) {
+    boton.appendChild(crear("span", "barra-gastar-total", String(urgentes)));
+    boton.setAttribute("aria-label", "Caduca antes. " + urgentes + (urgentes === 1 ? " urgente" : " urgentes"));
+  }
+  boton.appendChild(crearIcono(ICONO_DESPLEGAR, 22, "flecha"));
   return boton;
 }
 
-function pintarTarjetasGastar(contenedor, urgentes) {
-  const visibles = ui.verTodasGastar ? urgentes.length : Math.min(urgentes.length, MAXIMO_TARJETAS);
+function pintarTarjetasGastar(contenedor, existencias) {
+  const visibles = ui.verTodasGastar ? existencias.length : Math.min(existencias.length, MAXIMO_TARJETAS);
   for (let i = 0; i < visibles; i++) {
-    contenedor.appendChild(crearTarjetaGastar(urgentes[i]));
+    contenedor.appendChild(crearTarjetaGastar(existencias[i]));
   }
-  if (urgentes.length > MAXIMO_TARJETAS) {
+  if (existencias.length > MAXIMO_TARJETAS) {
     const texto = ui.verTodasGastar ? "Ver menos" : "Ver todas";
     const boton = crearBoton("boton boton-borde boton-ancho", "alternarTodasGastar", undefined, texto);
     boton.dataset.foco = "alternarTodasGastar";
@@ -1109,26 +1260,25 @@ function crearBotonTarjeta(accion, producto, texto) {
   return boton;
 }
 
-/* El texto largo de lo caducado va al final para que la tarjeta no pase de dos filas */
-function ponerBotonCongelar(acciones, producto, nivel, mas) {
-  if (nivel === "caducado") {
-    acciones.appendChild(crearBotonTarjeta("congelar", producto, "Caducado: ¿congelar?"));
-  } else {
-    acciones.insertBefore(crearBotonTarjeta("congelar", producto, "Congelar"), mas);
-  }
+const TEXTOS_DE_CADUCIDAD = { tirar: "Tirar", gastado: "Gastado", congelar: "Congelar" };
+
+function crearBotonDeCaducidad(accion, producto, abierta) {
+  if (accion !== "mas") { return crearBotonTarjeta(accion, producto, TEXTOS_DE_CADUCIDAD[accion]); }
+  const mas = crearBotonTarjeta("alternarMas", producto, abierta ? "Menos" : "Más");
+  mas.setAttribute("aria-expanded", String(abierta));
+  return mas;
 }
 
 function crearTarjetaGastar(existencia) {
   const producto = productoPorId(existencia.productoId);
-  const nivel = nivelCaducidad(diasHasta(existencia.caduca));
+  const nivel = nivelDeExistencia(existencia);
   const tarjeta = crear("article", "tarjeta-gastar borde-" + nivel);
   const abierta = ui.tarjetaAbierta === producto.id;
   const acciones = crear("div", "tarjeta-acciones");
-  acciones.appendChild(crearBotonTarjeta("gastado", producto, "Gastado"));
-  const mas = crearBotonTarjeta("alternarMas", producto, abierta ? "Menos" : "Más");
-  mas.setAttribute("aria-expanded", String(abierta));
-  acciones.appendChild(mas);
-  if (producto.ubicacion === "nevera") { ponerBotonCongelar(acciones, producto, nivel, mas); }
+  const posibles = accionesDeCaducidad(producto, nivel);
+  for (let i = 0; i < posibles.length; i++) {
+    acciones.appendChild(crearBotonDeCaducidad(posibles[i], producto, abierta));
+  }
   tarjeta.append(crear("strong", "nombre", producto.nombre), crearPlazo(existencia.caduca, existencia.estimada), acciones);
   if (abierta) { tarjeta.appendChild(crearAccionesExtra(producto, existencia)); }
   return tarjeta;
@@ -1180,24 +1330,30 @@ function alternarFechaTarjeta() {
   renderizar();
 }
 
-/*
- * Aplica un cambio sobre una existencia, cierra las opciones de la tarjeta y ofrece Deshacer.
- * Con "ofrecerApuntar", el aviso permite apuntar lo que no esté ya en la lista.
- */
-function cambiarExistencia(valor, cambio, titulo, ofrecerApuntar) {
+/* Aplica un cambio sobre una existencia y cierra las opciones de la tarjeta: { copia, reposicion } */
+function aplicarEnExistencia(valor, cambio) {
   const copia = iniciarCambio();
   const reposicion = cambio(existenciaDe(valor));
   ui.tarjetaAbierta = null;
   ui.fechaAbierta = false;
   ui.otraFecha = false;
   terminarCambio();
-  const lineas = [productoPorId(valor).nombre];
-  if (reposicion) { lineas.push(textoReposicion(reposicion)); }
+  return { copia: copia, reposicion: reposicion };
+}
+
+/* El aviso siempre ofrece Deshacer. Con "ofrecerApuntar", también apuntar lo que no esté ya en la lista */
+function avisarDeExistencia(valor, hecho, titulo, lineas, ofrecerApuntar) {
+  if (hecho.reposicion) { lineas.push(textoReposicion(hecho.reposicion)); }
   const extras = [];
   if (ofrecerApuntar && !pendienteDeProducto(valor)) {
     extras.push(crearBoton("boton boton-borde boton-ancho", "apuntarGastado", valor, "Apuntar en la lista"));
   }
-  mostrarAviso(titulo, lineas, copia, extras);
+  mostrarAviso(titulo, lineas, hecho.copia, extras);
+}
+
+function cambiarExistencia(valor, cambio, titulo, ofrecerApuntar) {
+  const hecho = aplicarEnExistencia(valor, cambio);
+  avisarDeExistencia(valor, hecho, titulo, [productoPorId(valor).nombre], ofrecerApuntar);
 }
 
 /*
@@ -1205,14 +1361,34 @@ function cambiarExistencia(valor, cambio, titulo, ofrecerApuntar) {
  * gastar algo que iba a caducar no implica querer reponerlo, así que se ofrece en el aviso.
  */
 function gastado(valor) {
+  if (!existenciaDe(valor)) { renderizar(); return; }
   cambiarExistencia(valor, marcarAcabado, "Gastado", true);
+}
+
+/* "Tirados: Yogures (2)": con varias unidades se tiran todas */
+function textoDeTirado(producto, existencia) {
+  const cuantos = producto.cuenta && existencia.cantidad > 1 ? " (" + formatearNumero(existencia.cantidad) + ")" : "";
+  return "Tirados: " + producto.nombre + cuantos;
+}
+
+/* No es un gasto ni apunta nada por su cuenta, salvo la reposición de siempre */
+function tirar(valor) {
+  if (!existenciaDe(valor)) { renderizar(); return; }
+  const titulo = textoDeTirado(productoPorId(valor), existenciaDe(valor));
+  avisarDeExistencia(valor, aplicarEnExistencia(valor, tirarExistencia), titulo, [], true);
 }
 
 function apuntarGastado(valor) {
   anadirVarios("Apuntado en la lista", [pedidoDe(productoPorId(valor))]);
 }
 
+/* La pantalla puede ser vieja: lo que ya no se puede congelar se deja como está */
 function congelar(valor) {
+  if (!existenciaDe(valor)) { renderizar(); return; }
+  if (!sePuedeCongelar(existenciaDe(valor))) {
+    renderizar();
+    return;
+  }
   cambiarExistencia(valor, congelarExistencia, "Guardado en el congelador");
 }
 
@@ -1254,6 +1430,27 @@ function pintarCaducidadHoja() {
   pintarTextoCaducidadHoja();
   porId("hoja-chips").replaceChildren(crearChipsCaducidad("elegirCaducidadHoja", "", activo));
   if (activo === "otra") { porId("hoja-chips").appendChild(crearCampoFecha("hoja-fecha", borrador.caduca)); }
+  pintarUbicacionesHoja();
+}
+
+/* A lo caducado no se le ofrece el congelador, salvo que ya esté en él */
+function ubicacionesDeHoja() {
+  const borrador = ui.hoja;
+  const caducado = borrador.enCasa && Boolean(borrador.caduca) && diasHasta(borrador.caduca) < 0;
+  const posibles = [];
+  for (let i = 0; i < UBICACIONES.length; i++) {
+    const id = UBICACIONES[i].id;
+    if (!caducado || id !== "congelador" || borrador.ubicacionInicial === id) { posibles.push(UBICACIONES[i]); }
+  }
+  return posibles;
+}
+
+/* Se conserva lo elegido mientras siga siendo posible */
+function pintarUbicacionesHoja() {
+  const selector = porId("hoja-ubicacion");
+  const posibles = ubicacionesDeHoja();
+  const elegida = posicionPor(posibles, "id", selector.value) >= 0 ? selector.value : ui.hoja.ubicacionInicial;
+  crearOpciones(selector, posibles, elegida);
 }
 
 function pintarTextoCaducidadHoja() {
@@ -1280,6 +1477,7 @@ function alCambiarFechaHoja(evento) {
   ui.hoja.otraFecha = true;
   ponerCaducidadBorrador(evento.target.value);
   pintarTextoCaducidadHoja();
+  pintarUbicacionesHoja();
 }
 
 // ---------- app/js/interprete.js ----------
@@ -1294,6 +1492,8 @@ function patronPalabras(clave) {
 const PATRON_COMPLEMENTO = /(^|\s)(de|del|con|sin|para|sabor|al|a la)(\s|$)/;
 
 function nombraLoPrincipal(normal, clave) {
+  /* Descarte rápido: se llama para cada producto de un catálogo entero */
+  if (!normal.includes(clave.split(" ")[0])) { return false; }
   const coincidencia = patronPalabras(clave).exec(normal);
   return coincidencia !== null && !PATRON_COMPLEMENTO.test(normal.slice(0, coincidencia.index));
 }
@@ -1679,12 +1879,24 @@ const TIPOS_ENTIDAD = [
   { tipo: "salida", lista: "salidas", clave: "id" },
   { tipo: "plantilla", lista: "plantillas", clave: "id" },
   { tipo: "tienda", lista: "tiendas", clave: "nombre" },
-  { tipo: "ajuste", lista: "corregidos", clave: "id" }
+  { tipo: "precio", lista: "precios", clave: "id" },
+  { tipo: "oferta", lista: "ofertas", clave: "id" },
+  { tipo: "ajuste", lista: "corregidos", clave: "id" },
+  { tipo: "interes", lista: "intereses", clave: "id" },
+  /* Las recetas que escribe la familia (ver recetas-propias.js) */
+  { tipo: "receta", lista: "recetasPropias", clave: "id" },
+  /* En el servidor son ajustes con ese mismo id (los traduce protocolo.js) */
+  { tipo: "tarjetas", lista: "tarjetas", clave: "id" },
+  { tipo: "presupuesto", lista: "presupuesto", clave: "id" },
+  { tipo: "recetas:favoritas", lista: "recetasFavoritas", clave: "id" },
+  /* El menú de la semana: un plato por hueco, y lo de cada semana y las preferencias */
+  { tipo: "plato", lista: "platos", clave: "id" },
+  { tipo: "ajusteReceta", lista: "ajustesRecetas", clave: "id" }
 ];
 /* Los contadores viajan como sumas para que dos cambios a la vez no se pisen */
 const CAMPOS_CONTADOR = { existencia: "cantidad", pendiente: "cantidad" };
 /* Un null en estos campos significa que el campo desaparece; en los demás, null es un valor */
-const CAMPOS_OPCIONALES = ["salidaId", "autorPrevio", "origen"];
+const CAMPOS_OPCIONALES = ["salidaId", "autorPrevio", "origen", "tirado"];
 /* Marcas de la pantalla que no forman parte de ningún cambio */
 const CAMPOS_LOCALES = ["sinEnviar"];
 
@@ -1918,8 +2130,137 @@ function escribirGuardado(clave, texto) {
   }
 }
 
+/* ---------- Cuando el móvil se queda sin sitio ---------- */
+const AVISO_SIN_SITIO = "No queda sitio en este móvil: lo último no se ha guardado. Quita alguna foto.";
+const AVISO_FOTO_NO_CABE = "No queda sitio: la foto nueva no se ha guardado. Las que había siguen igual.";
+const AVISO_CAMBIOS_SIN_GUARDAR =
+  "No queda sitio: hay cambios sin enviar que se perderían al cerrar la app. Conéctate para enviarlos.";
+/* Hueco apartado para los cambios sin enviar: las fotos nuevas no pueden ocuparlo */
+const CLAVE_RESERVA = "listaCompra.reserva";
+const TEXTO_DE_RESERVA = " ".repeat(100 * 1024);
+
+/* Con null se quita */
+function mostrarAvisoDeEspacio(texto) {
+  const aviso = porId("sin-sitio");
+  aviso.hidden = texto === null;
+  ponerTexto(aviso, texto || "");
+}
+
+function estaIgualEn(lista, elemento) {
+  for (let i = 0; i < lista.length; i++) {
+    if (mismoValor(lista[i], elemento)) { return true; }
+  }
+  return false;
+}
+
+/* Si cada cosa de la copia sigue igual en los datos de ahora, borrarla no pierde nada */
+function copiaYaEstaEnLosDatos(copia, actuales) {
+  const nombres = Object.keys(copia);
+  for (let i = 0; i < nombres.length; i++) {
+    const lista = copia[nombres[i]];
+    if (!Array.isArray(lista)) { continue; }
+    for (let j = 0; j < lista.length; j++) {
+      if (!estaIgualEn(actuales[nombres[i]] || [], lista[j])) { return false; }
+    }
+  }
+  return true;
+}
+
+/* La copia de antes de unirse no se borra si es la única de algo */
+function liberarCopiaRedundante() {
+  const copia = leerObjetoGuardado(CLAVE_ANTES_DE_UNIRSE);
+  const guardados = leerObjetoGuardado(CLAVE_DATOS);
+  /* Tiene que estar en lo que hay en memoria y también en lo ya escrito */
+  const sobra = copia && guardados && copiaYaEstaEnLosDatos(copia, datos) && copiaYaEstaEnLosDatos(copia, guardados);
+  if (sobra) { borrarGuardado(CLAVE_ANTES_DE_UNIRSE); }
+}
+
+/* Si no cabe, se suelta primero lo que no se echa de menos */
+function escribirHaciendoSitio(clave, texto) {
+  if (escribirGuardado(clave, texto)) { return true; }
+  /* Las ofertas de las webs se vuelven a pedir */
+  borrarGuardado(CLAVE_EXTERNO);
+  if (escribirGuardado(clave, texto)) { return true; }
+  liberarCopiaRedundante();
+  return escribirGuardado(clave, texto);
+}
+
+/* Si falta, la vuelve a apartar. Devuelve false si no cabe */
+function asegurarReserva() {
+  return leerGuardado(CLAVE_RESERVA) !== null || escribirGuardado(CLAVE_RESERVA, TEXTO_DE_RESERVA);
+}
+
+/* Los cambios sin enviar son los únicos que pueden gastar el hueco apartado */
+function escribirConPrioridad(clave, texto) {
+  if (escribirHaciendoSitio(clave, texto)) { return true; }
+  borrarGuardado(CLAVE_RESERVA);
+  if (escribirGuardado(clave, texto)) { return true; }
+  mostrarAvisoDeEspacio(AVISO_CAMBIOS_SIN_GUARDAR);
+  return false;
+}
+
+/* La foto de cada producto en un texto guardado antes, por su id */
+function fotosDeTextoGuardado(texto) {
+  const fotos = new Map();
+  try {
+    const productos = JSON.parse(texto).productos;
+    for (let i = 0; i < productos.length; i++) {
+      fotos.set(productos[i].id, productos[i].imagen);
+    }
+  } catch (error) {
+    /* Sin nada guardado que se entienda, todas las fotos son nuevas */
+  }
+  return fotos;
+}
+
+/* Devuelve [{ posicion, anterior }] de las fotos puestas o cambiadas desde ese texto */
+function fotosNuevasDesde(texto) {
+  const guardadas = fotosDeTextoGuardado(texto);
+  const nuevas = [];
+  for (let i = 0; i < datos.productos.length; i++) {
+    const producto = datos.productos[i];
+    const anterior = guardadas.get(producto.id) || null;
+    if (producto.imagen && producto.imagen !== anterior) { nuevas.push({ posicion: i, anterior: anterior }); }
+  }
+  return nuevas;
+}
+
+/* Los datos de ahora, pero con las fotos nuevas como estaban */
+function productosSinFotosNuevas(nuevas) {
+  const productos = datos.productos.slice();
+  for (let i = 0; i < nuevas.length; i++) {
+    const posicion = nuevas[i].posicion;
+    productos[posicion] = Object.assign({}, productos[posicion], { imagen: nuevas[i].anterior });
+  }
+  return productos;
+}
+
+/*
+ * Si no cabe, o una foto nueva dejaría sin hueco a los cambios sin enviar, se rechazan las fotos nuevas.
+ * Lo ya guardado nunca se recorta: si ni así cabe, no se sobrescribe
+ */
 function guardarDatos() {
-  return escribirGuardado(CLAVE_DATOS, JSON.stringify(datos));
+  const anterior = leerGuardado(CLAVE_DATOS);
+  const entero = escribirHaciendoSitio(CLAVE_DATOS, JSON.stringify(datos));
+  if (entero && asegurarReserva()) {
+    mostrarAvisoDeEspacio(null);
+    return true;
+  }
+  const nuevas = fotosNuevasDesde(anterior);
+  if (nuevas.length > 0) {
+    const productos = productosSinFotosNuevas(nuevas);
+    const sinNuevas = Object.assign({}, datos, { productos: productos });
+    if (escribirHaciendoSitio(CLAVE_DATOS, JSON.stringify(sinNuevas))) {
+      datos.productos = productos;
+      /* Rechazarlas no es un cambio de la familia */
+      fijarBase();
+      asegurarReserva();
+      mostrarAvisoDeEspacio(AVISO_FOTO_NO_CABE);
+      return true;
+    }
+  }
+  mostrarAvisoDeEspacio(entero ? null : AVISO_SIN_SITIO);
+  return entero;
 }
 
 function borrarGuardado(clave) {
@@ -2030,10 +2371,31 @@ function migrarDesdeVersion1(guardado) {
   return estado;
 }
 
+/* Lo guardado antes de que hubiera precios y ofertas no trae esas listas */
+function completarListasAusentes(estado) {
+  /* Una versión anterior ignoraba lo que la familia tuviera de estos tipos: hay que volver a pedirlo todo */
+  const faltaAlguna = estado.intereses === undefined || estado.presupuesto === undefined ||
+    estado.recetasFavoritas === undefined || estado.platos === undefined || estado.recetasPropias === undefined;
+  if (faltaAlguna) { sincro.pendienteEstado = true; }
+  const nuevas = [
+    "precios", "ofertas", "intereses", "tarjetas", "presupuesto", "recetasFavoritas", "platos", "ajustesRecetas",
+    "recetasPropias"
+  ];
+  for (let i = 0; i < nuevas.length; i++) {
+    if (estado[nuevas[i]] === undefined) { estado[nuevas[i]] = []; }
+  }
+  /* Si las tiendas no sirven, ya lo dirá la validación */
+  for (let i = 0; Array.isArray(estado.tiendas) && i < estado.tiendas.length; i++) {
+    if (esObjeto(estado.tiendas[i]) && tiendaValida(estado.tiendas[i])) { completarSecciones(estado.tiendas[i]); }
+  }
+  return estado;
+}
+
 /* Devuelve los datos en la versión actual, o null si la versión no se conoce */
 function migrar(guardado) {
-  if (guardado.version === VERSION_DATOS) { return guardado; }
-  return guardado.version === undefined || guardado.version === 1 ? migrarDesdeVersion1(guardado) : null;
+  if (guardado.version === VERSION_DATOS) { return completarListasAusentes(guardado); }
+  const antiguo = guardado.version === undefined || guardado.version === 1;
+  return antiguo ? completarListasAusentes(migrarDesdeVersion1(guardado)) : null;
 }
 
 /* ---------- Validación ---------- */
@@ -2122,6 +2484,47 @@ function correccionValida(correccion, productos) {
   return esTexto(correccion.id) && productos.has(correccion.productoId);
 }
 
+/* Un día escrito como 2026-11-28 */
+function esDia(valor) {
+  return typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor);
+}
+
+function precioValido(precio, productos) {
+  return esTexto(precio.id) && productos.has(precio.productoId) && TIENDAS.includes(precio.tienda) &&
+    Number.isFinite(precio.precio) && precio.precio > 0 && Object.hasOwn(UNIDADES, precio.unidad) && esDia(precio.fecha);
+}
+
+function ofertaValida(oferta) {
+  return esTexto(oferta.id) && esTexto(oferta.nombre) && TIENDAS.includes(oferta.tienda) && esDia(oferta.hasta);
+}
+
+function interesValido(interes) {
+  return esTexto(interes.id) && esTexto(interes.objetivo) && esTexto(interes.clave) && esTexto(interes.valor);
+}
+
+function tarjetasValidas(ajuste) {
+  return esTexto(ajuste.id) && Array.isArray(ajuste.valor);
+}
+
+function presupuestoValido(ajuste) {
+  return esTexto(ajuste.id) && Number.isInteger(ajuste.valor) && ajuste.valor > 0;
+}
+
+/* Las recetas favoritas, los platos del menú y sus ajustes */
+function listaDeTextosValida(ajuste) {
+  if (!esTexto(ajuste.id) || !Array.isArray(ajuste.valor)) { return false; }
+  for (let i = 0; i < ajuste.valor.length; i++) {
+    if (!esTexto(ajuste.valor[i])) { return false; }
+  }
+  return true;
+}
+
+/* Los ingredientes y los pasos se miran al enseñarlos (ver recetas-propias.js) */
+function recetaPropiaValida(receta) {
+  return esTexto(receta.id) && receta.id.startsWith(PREFIJO_RECETA_PROPIA) && esTexto(receta.nombre) &&
+    TIPOS_DE_RECETA_PROPIA.includes(receta.tipo);
+}
+
 function datosValidos(estado) {
   if (!todosCumplen(estado.productos, productoValido)) { return false; }
   const productos = indicePorClave(estado.productos, "id");
@@ -2131,8 +2534,14 @@ function datosValidos(estado) {
     todosCumplen(estado.salidas, salidaValida) &&
     todosCumplen(estado.plantillas, plantillaValida, productos) &&
     todosCumplen(estado.corregidos, correccionValida, productos) &&
-    tiendasCompletas(estado.tiendas);
+    todosCumplen(estado.precios, precioValido, productos) &&
+    todosCumplen(estado.ofertas, ofertaValida) && todosCumplen(estado.intereses, interesValido) &&
+    todosCumplen(estado.tarjetas, tarjetasValidas) && todosCumplen(estado.presupuesto, presupuestoValido) &&
+    todosCumplen(estado.recetasFavoritas, listaDeTextosValida) && todosCumplen(estado.platos, listaDeTextosValida) &&
+    todosCumplen(estado.ajustesRecetas, listaDeTextosValida) &&
+    todosCumplen(estado.recetasPropias, recetaPropiaValida) && tiendasCompletas(estado.tiendas);
 }
+
 
 /* ---------- Carga ---------- */
 /* Devuelve los datos listos para usar o null si el texto no sirve */
@@ -2141,6 +2550,9 @@ function interpretarGuardado(texto) {
     const estado = migrar(JSON.parse(texto));
     return estado && datosValidos(estado) ? estado : null;
   } catch (error) {
+    /* Si lo que falla es la propia app (un archivo sin cargar deja funciones sin definir), no son datos
+       ilegibles: se detiene aquí y lo guardado queda intacto */
+    if (error.name === "ReferenceError") { throw error; }
     return null;
   }
 }
@@ -2162,10 +2574,13 @@ function cargarDatos() {
 function iniciarDatos() {
   cargarConexion();
   actualizarHoy();
+  const habiaGuardado = leerGuardado(CLAVE_DATOS) !== null;
+  let ilegible = false;
   if (cargarDatos()) {
     /* Las marcas "Sin enviar" eran de una cobertura simulada que ya no está activa */
     quitarMarcasSinEnviar();
   } else {
+    ilegible = habiaGuardado;
     /* Sin la copia local hay que volver a pedirlo todo */
     sincro.iniciado = false;
     if (esDemo()) {
@@ -2175,7 +2590,8 @@ function iniciarDatos() {
     }
   }
   fijarBase();
-  anotarGuardado(guardarDatos());
+  /* Si había algo que no se ha podido leer, no se pisa nada más abrir */
+  if (!ilegible) { anotarGuardado(guardarDatos()); }
 }
 
 // ---------- app/js/protocolo.js ----------
@@ -2190,6 +2606,33 @@ const MAXIMO_BYTES_LOTE = 60 * 1024;
 const MAXIMO_TEXTO_SERVIDOR = 140;
 const MAXIMO_ALIAS_SERVIDOR = 20;
 const PREFIJO_CORREGIDO = "corregido:";
+/* El ajuste con las tarjetas de los súper que tiene la familia */
+const ID_TARJETAS = "tarjetas";
+/* El ajuste con el presupuesto del mes de la familia, en céntimos */
+const ID_PRESUPUESTO = "presupuesto";
+/* El ajuste con los ids de las recetas favoritas de la familia */
+const ID_RECETAS_FAVORITAS = "recetas:favoritas";
+/* Las recetas que escribe la familia: su id es "fam-" y diez letras o cifras */
+const PREFIJO_RECETA_PROPIA = "fam-";
+const TIPOS_DE_RECETA_PROPIA = ["comida", "cena"];
+/* El menú de la semana: "plato:<día>:<comida|cena>", "semana:<lunes>" y las preferencias de la familia */
+const PREFIJO_PLATO = "plato:";
+const PREFIJO_SEMANA = "semana:";
+const ID_PREFERENCIAS_DE_RECETAS = "recetas:prefs";
+/* "equiv:<cadena>.<sku>": lo que la familia ha dicho que no es lo mismo que ese producto */
+const PREFIJO_EQUIVALENCIAS = "equiv:";
+/* "hecho:<fecha>:<comida|receta>": si se cocinó y el gasto que se apuntó */
+const PREFIJO_HECHO = "hecho:";
+/* "coleccion:<slug>": una colección de recetas de la familia; "voto:<usuario>": lo que le gusta a cada uno */
+const PREFIJO_COLECCION = "coleccion:";
+const PREFIJO_VOTO = "voto:";
+/* Los ajustes de recetas que se reconocen por cómo empieza su id */
+const PREFIJOS_DE_AJUSTE_DE_RECETAS = [
+  PREFIJO_SEMANA, PREFIJO_EQUIVALENCIAS, PREFIJO_HECHO, PREFIJO_COLECCION, PREFIJO_VOTO
+];
+/* En la app van en su propia lista y en el servidor son un ajuste con ese id */
+const AJUSTES_PROPIOS = [ID_TARJETAS, ID_PRESUPUESTO, ID_RECETAS_FAVORITAS];
+const TIPOS_QUE_SON_AJUSTES = AJUSTES_PROPIOS.concat("plato", "ajusteReceta");
 /* La clave de estas entidades también es un campo obligatorio en el servidor */
 const CLAVE_COMO_CAMPO = { existencia: "productoId", tienda: "nombre" };
 /* Las fotos propias no caben en el servidor: se quedan en el móvil que las hizo */
@@ -2233,7 +2676,9 @@ function operacionPoner(tipo, id, campos) {
 function grupoDeAlta(tipo, id, entidad) {
   const campos = camposDeServidor(tipo, entidad);
   const contador = CAMPOS_CONTADOR[tipo];
-  if (!contador || !(campos[contador] > 0)) { return [operacionPoner(tipo, id, campos)]; }
+  /* Lo que se apunta solo lo pueden apuntar dos móviles a la vez: la cantidad va fija para que no se sume */
+  const apuntadoSolo = tipo === "pendiente" && entidad.origen === "auto";
+  if (apuntadoSolo || !contador || !(campos[contador] > 0)) { return [operacionPoner(tipo, id, campos)]; }
   const suma = operacionSumar(tipo, id, contador, campos[contador]);
   delete campos[contador];
   return [operacionPoner(tipo, id, campos), suma];
@@ -2284,11 +2729,19 @@ function grupoDeEntidad(tocada, deshaciendo) {
   return grupoDeAlta(tipo, tocada.id, tocada.despues);
 }
 
+/* Las tarjetas, el presupuesto y lo de las recetas son para el servidor un ajuste más */
+function conTipoDeServidor(operaciones) {
+  for (let i = 0; i < operaciones.length; i++) {
+    if (TIPOS_QUE_SON_AJUSTES.includes(operaciones[i].tipo)) { operaciones[i].tipo = "ajuste"; }
+  }
+  return operaciones;
+}
+
 /* Las operaciones de cada entidad tocada, juntas: un grupo nunca se parte entre dos lotes */
 function gruposDeEnvio(tocadas, deshaciendo) {
   const grupos = [];
   for (let i = 0; i < tocadas.length; i++) {
-    const grupo = grupoDeEntidad(tocadas[i], deshaciendo);
+    const grupo = conTipoDeServidor(grupoDeEntidad(tocadas[i], deshaciendo));
     if (grupo.length > 0) { grupos.push(grupo); }
   }
   return grupos;
@@ -2331,7 +2784,16 @@ function camposDePartida(tipo) {
     compra: { ticket: null },
     salida: { inicio: new Date(0).toISOString(), respuestas: {}, vistos: [] },
     plantilla: { pasos: [] },
-    tienda: { ordenSecciones: tiendasPorDefecto()[0].ordenSecciones }
+    tienda: { ordenSecciones: tiendasPorDefecto()[0].ordenSecciones },
+    precio: {
+      localidad: null, cantidad: null, formato: null, contenido: null, ean: null, promocion: false,
+      precioNormal: null, fechaNormal: null, autor: null
+    },
+    oferta: {
+      productoId: null, precio: null, precioAntes: null, condicion: null, contenido: null, desde: null,
+      autor: null, creada: null
+    },
+    receta: { raciones: null, ingredientes: [], pasos: [], completa: false, autor: null, creada: null }
   };
   return partida[tipo] || {};
 }
@@ -2347,10 +2809,26 @@ function entidadDesdeServidor(definicion, id, campos, anterior) {
   return entidad;
 }
 
-/* De los ajustes, la app solo usa las correcciones; los tipos que no conoce se ignoran */
+function esAjusteDeRecetas(id) {
+  for (let i = 0; i < PREFIJOS_DE_AJUSTE_DE_RECETAS.length; i++) {
+    if (id.startsWith(PREFIJOS_DE_AJUSTE_DE_RECETAS[i])) { return true; }
+  }
+  return id === ID_PREFERENCIAS_DE_RECETAS;
+}
+
+/* A qué lista de la app va un ajuste, según su id; null si esta versión no lo conoce */
+function tipoDeAjuste(id) {
+  if (AJUSTES_PROPIOS.includes(id)) { return id; }
+  if (id.startsWith(PREFIJO_PLATO)) { return "plato"; }
+  if (esAjusteDeRecetas(id)) { return "ajusteReceta"; }
+  return id.startsWith(PREFIJO_CORREGIDO) ? "ajuste" : null;
+}
+
+/* De los ajustes, la app solo usa las correcciones y los suyos propios; lo que no conoce se ignora */
 function definicionDeRecibida(recibida) {
-  if (recibida.tipo === "ajuste" && !recibida.id.startsWith(PREFIJO_CORREGIDO)) { return undefined; }
-  return definicionDeTipo(recibida.tipo);
+  if (recibida.tipo !== "ajuste") { return definicionDeTipo(recibida.tipo); }
+  const tipo = tipoDeAjuste(recibida.id);
+  return tipo === null ? undefined : definicionDeTipo(tipo);
 }
 
 /* Sustituye o quita en "estado" cada entidad recibida del servidor */
@@ -2401,7 +2879,10 @@ function ordenarTiendas(tiendas) {
   const completas = tiendasPorDefecto();
   for (let i = 0; i < completas.length; i++) {
     const posicion = posicionPor(tiendas, "nombre", completas[i].nombre);
-    if (posicion >= 0 && tiendaValida(tiendas[posicion])) { completas[i] = tiendas[posicion]; }
+    if (posicion >= 0 && tiendaValida(tiendas[posicion])) {
+      completas[i] = tiendas[posicion];
+      completarSecciones(completas[i]);
+    }
   }
   return completas;
 }
@@ -2453,6 +2934,15 @@ function depurar(estado) {
   estado.salidas = quedarseCon(estado.salidas, salidaValida);
   estado.plantillas = quedarseCon(estado.plantillas, plantillaValida, productos);
   estado.corregidos = quedarseCon(estado.corregidos, correccionValida, productos);
+  estado.precios = quedarseCon(estado.precios, precioValido, productos);
+  estado.ofertas = quedarseCon(estado.ofertas, ofertaValida);
+  estado.intereses = quedarseCon(estado.intereses, interesValido);
+  estado.tarjetas = quedarseCon(estado.tarjetas, tarjetasValidas);
+  estado.presupuesto = quedarseCon(estado.presupuesto, presupuestoValido);
+  estado.recetasFavoritas = quedarseCon(estado.recetasFavoritas, listaDeTextosValida);
+  estado.platos = quedarseCon(estado.platos, listaDeTextosValida);
+  estado.ajustesRecetas = quedarseCon(estado.ajustesRecetas, listaDeTextosValida);
+  estado.recetasPropias = quedarseCon(estado.recetasPropias, recetaPropiaValida);
   estado.tiendas = ordenarTiendas(estado.tiendas);
 }
 
@@ -2569,6 +3059,8 @@ function fraseDeCompra(tocadas, estado) {
   const nuevas = cambiosQue(tocadas, "compra", esAlta);
   if (nuevas.length === 1) {
     const compra = nuevas[0].despues;
+    /* Sin líneas es un gasto apuntado desde una receta */
+    if (compra.lineas.length === 0) { return "apuntó un gasto en " + compra.tienda; }
     const nombres = nombresDe(lineasComoCambios(compra.lineas), estado);
     return "compró " + enumerar(nombres) + " en " + compra.tienda;
   }
@@ -2608,6 +3100,15 @@ function pasaA(nivel) {
     return Boolean(tocada.despues) && nivelEn(estado, tocada.despues) === nivel &&
       (!tocada.antes || nivelEn(estado, tocada.antes) !== nivel);
   };
+}
+
+function constaComoTirado(tocada) {
+  const despues = tocada.despues;
+  return Boolean(despues) && Boolean(despues.tirado) && (!tocada.antes || tocada.antes.tirado !== despues.tirado);
+}
+
+function fraseDeTirado(tocadas, estado) {
+  return frasePara("tiró", cambiosQue(tocadas, "existencia", constaComoTirado), estado);
 }
 
 function fraseDeAcabado(tocadas, estado) {
@@ -2702,10 +3203,53 @@ function fraseDeNombre(tocadas) {
   return "cambió el nombre de «" + cambiados[0].antes.nombre + "» a «" + cambiados[0].despues.nombre + "»";
 }
 
+function fraseDeOferta(tocadas) {
+  const cambios = cambiosQue(tocadas, "oferta", function esCualquiera() { return true; });
+  if (cambios.length === 0) { return null; }
+  const oferta = cambios[0].despues || cambios[0].antes;
+  let inicio = cambios[0].antes ? "cambió" : "apuntó";
+  if (!cambios[0].despues) { inicio = "quitó"; }
+  return inicio + " la oferta de " + minusculaInicial(oferta.nombre) + " en " + oferta.tienda;
+}
+
+function esPrecioApuntado(tocada) {
+  return Boolean(tocada.despues);
+}
+
+function fraseDePrecios(tocadas, estado) {
+  const apuntados = cambiosQue(tocadas, "precio", esPrecioApuntado);
+  if (apuntados.length === 0) { return null; }
+  const tienda = apuntados[0].despues.tienda;
+  if (apuntados.length > 1) { return "apuntó " + apuntados.length + " precios en " + tienda; }
+  return "apuntó el precio de " + enumerar(nombresDe(apuntados, estado)) + " en " + tienda;
+}
+
+function fraseDePresupuesto(tocadas) {
+  const cambios = cambiosQue(tocadas, "presupuesto", function esCualquiera() { return true; });
+  if (cambios.length === 0) { return null; }
+  let inicio = cambios[0].antes ? "cambió" : "puso";
+  if (!cambios[0].despues) { inicio = "quitó"; }
+  return inicio + " el presupuesto del mes";
+}
+
+function fraseDeMenu(tocadas) {
+  const cambios = cambiosQue(tocadas, "plato", function esCualquiera() { return true; });
+  return cambios.length > 0 ? "cambió el menú de la semana" : null;
+}
+
+function fraseDeReceta(tocadas) {
+  const cambios = cambiosQue(tocadas, "receta", function esCualquiera() { return true; });
+  if (cambios.length === 0) { return null; }
+  let inicio = cambios[0].antes ? "cambió" : "añadió";
+  if (!cambios[0].despues) { inicio = "borró"; }
+  return inicio + " la receta «" + (cambios[0].despues || cambios[0].antes).nombre + "»";
+}
+
 /* De lo más importante a lo menos: de cada acción solo se cuenta una frase */
 const FRASES_DE_ACTIVIDAD = [
-  fraseDeBorrado, fraseDeNombre, fraseDeCompra, fraseDeSalida, fraseDeAcabado, fraseDePeticion, fraseDeGasto, fraseDePocos, fraseDeEliminadoDeCasa, fraseDeLista,
-  fraseDeCasa, fraseDeCatalogo
+  fraseDeBorrado, fraseDeNombre, fraseDeCompra, fraseDeSalida, fraseDeTirado, fraseDeAcabado, fraseDePeticion, fraseDeGasto, fraseDePocos, fraseDeEliminadoDeCasa, fraseDeLista,
+  fraseDeCasa, fraseDeOferta, fraseDePrecios, fraseDeCatalogo, fraseDePresupuesto,
+  fraseDeMenu, fraseDeReceta
 ];
 
 /* Devuelve la frase del cambio o null si no merece quedar en el historial (el carro, lo ya visto…) */

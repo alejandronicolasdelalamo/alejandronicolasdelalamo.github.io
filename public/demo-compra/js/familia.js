@@ -3,17 +3,25 @@
 
 /* Para las rutas que un servidor sin actualizar todavía no tiene */
 const AVISO_SIN_RUTA = "Esta función todavía no está disponible. Prueba más adelante.";
-/* Apartados plegables de Ajustes: los de todos y los de Papá y Mamá */
+/* Apartados plegables de Ajustes: los de todos y los de los administradores */
 const BLOQUES_DE_TODOS = ["bloque-avisos", "bloque-fotos"];
 const BLOQUES_DE_ADMINISTRADOR = ["bloque-copias", "bloque-recuperacion"];
 /* Diálogos cuyo contenido es de quien usaba la app */
-const DIALOGOS_DE_PERSONA = ["familia", "siri", "pregunta", "encargo"];
+const DIALOGOS_DE_PERSONA = ["familia", "otra-familia", "siri", "pregunta", "encargo", "oferta", "apuntar-precio",
+  "detalle-oferta", "ocultadas", "comparar-oferta", "vincular"];
 
 /* Móviles descargados y el que está pendiente de confirmar que se le quita el acceso */
 const familiaVista = { dispositivos: [], porConfirmar: null };
 
 function esAdministrador() {
-  return estaSincronizado() && ADMINISTRADORES.includes(sincro.sesion.usuario);
+  return estaSincronizado() && esAdmin(sincro.sesion.usuario);
+}
+
+/* "Solo Papá y Mamá pueden invitar y quitar móviles." */
+function textoSoloAdministradores() {
+  const nombres = nombresVisibles(administradoresActivos());
+  if (nombres.length === 0) { return "Aquí nadie puede invitar ni quitar móviles."; }
+  return "Solo " + enumerarNombres(nombres) + (nombres.length === 1 ? " puede" : " pueden") + " invitar y quitar móviles.";
 }
 
 function ocultar(id, oculto) {
@@ -23,8 +31,8 @@ function ocultar(id, oculto) {
 /* ---------- Qué se ve en cada modo ---------- */
 function textoModo() {
   if (!estaSincronizado()) { return "La lista se guarda solo en este móvil."; }
-  const nota = esAdministrador() ? "" : " Solo Papá y Mamá pueden invitar y quitar móviles.";
-  return "Eres " + sincro.sesion.usuario + " en este móvil." + nota;
+  const nota = esAdministrador() ? "" : " " + textoSoloAdministradores();
+  return "Eres " + nombreDe(sincro.sesion.usuario) + " en este móvil." + nota;
 }
 
 /* Lo que se oculta también se pliega: al plegarse olvida lo que tenía en pantalla */
@@ -46,6 +54,7 @@ function prepararModo() {
   ocultar("boton-familia", !esAdministrador());
   ocultar("boton-siri", !estaSincronizado());
   ocultar("boton-conectar", estaSincronizado());
+  ocultar("boton-otra-familia", !estaSincronizado());
   ocultar("zona-cambiar-usuario", !estaSincronizado());
   mostrarBloques(BLOQUES_DE_TODOS, estaSincronizado());
   mostrarBloques(BLOQUES_DE_ADMINISTRADOR, esAdministrador());
@@ -59,10 +68,11 @@ function mostrarOtrosUsuarios(visibles) {
 
 function pintarOtrosUsuarios() {
   const zona = porId("otros-usuarios");
+  const ids = usuariosActivos();
   zona.replaceChildren();
-  for (let i = 0; i < USUARIOS.length; i++) {
-    if (USUARIOS[i] !== sincro.sesion.usuario) {
-      zona.appendChild(crearBoton("boton boton-primario", "elegirUsuario", USUARIOS[i], USUARIOS[i]));
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i] !== sincro.sesion.usuario) {
+      zona.appendChild(crearBoton("boton boton-primario", "elegirUsuario", ids[i], nombreDe(ids[i])));
     }
   }
 }
@@ -92,8 +102,120 @@ async function elegirUsuario(usuario) {
   if (motivo) {
     ponerTexto(porId("usuario-nota"), motivo);
   } else {
-    mostrarAviso("Ahora eres " + usuario + " en este móvil", [], null);
+    mostrarAviso("Ahora eres " + nombreDe(usuario) + " en este móvil", [], null);
   }
+}
+
+/* El servidor ha cambiado nombres, permisos o quién está */
+function alCambiarMiembros() {
+  pintarMiembrosEnAjustes();
+  if (!porId("otros-usuarios").hidden) { pintarOtrosUsuarios(); }
+  prepararModo();
+  alRecibirCambios();
+}
+
+/* ---------- Elegir quién eres, al entrar con el código de familia ---------- */
+function pintarQuienEres() {
+  const zona = porId("quien-eres-opciones");
+  const ids = usuariosActivos();
+  zona.replaceChildren();
+  for (let i = 0; i < ids.length; i++) {
+    zona.appendChild(crearBoton("boton boton-primario", "soyEsteUsuario", ids[i], nombreDe(ids[i])));
+  }
+}
+
+function preguntarQuienEres() {
+  if (!faltaElegirUsuario() || !sincro.iniciado || porId("quien-eres").open) { return; }
+  ponerTexto(porId("quien-eres-nota"), "");
+  pintarQuienEres();
+  porId("quien-eres").showModal();
+}
+
+function cerrarQuienEres() {
+  if (porId("quien-eres").open) { porId("quien-eres").close(); }
+}
+
+/* Quedarse con quien ya se es no necesita conexión; cambiar, sí */
+async function soyEsteUsuario(usuario) {
+  if (porId("cambiando-usuario").open) { return; }
+  if (usuario !== sincro.sesion.usuario) {
+    ponerTexto(porId("quien-eres-nota"), "");
+    porId("cambiando-usuario").showModal();
+    try {
+      await cambiarDeUsuario(usuario);
+    } catch (error) {
+      atenderFalloDeSesion(error);
+      ponerTexto(porId("quien-eres-nota"), textoDeFallo(error, AVISO_SIN_RUTA));
+    }
+    porId("cambiando-usuario").close();
+    if (!estaSincronizado() || sincro.sesion.usuario !== usuario) { return; }
+  }
+  darPorElegido();
+  cerrarQuienEres();
+  mostrarAviso("Ahora eres " + nombreDe(usuario) + " en este móvil", [], null);
+}
+
+/* ---------- Cambiar de familia ---------- */
+function textoCambiosSinEnviar() {
+  const total = lotesRetenidos().length;
+  return total === 0 ? "" : " Hay " + textoDeCambios(total) + " sin enviar: se perderán.";
+}
+
+function abrirOtraFamilia() {
+  ocultarAviso();
+  porId("otra-familia-codigo").value = "";
+  porId("otra-familia-siri").checked = false;
+  ponerTexto(porId("otra-familia-nota"), "");
+  porId("otra-familia").showModal();
+}
+
+function confirmarCambioDeFamilia() {
+  return preguntar("¿Cambiar de familia?",
+    "Se borrarán de este móvil la lista, la casa, los gastos, el historial y las fotos propias de la familia actual. " +
+    "En los demás móviles no cambia nada." + textoCambiosSinEnviar(), "Sí, cambiar de familia");
+}
+
+/* El diálogo de espera impide tocar nada mientras se cambia */
+async function conectarYReabrir(codigo, nombre, anularSiri, notaId) {
+  const espera = porId("cambiando-familia");
+  if (espera.open) { return; }
+  ponerTexto(porId(notaId), "");
+  espera.showModal();
+  try {
+    const aviso = await conectarConCodigo(codigo, nombre, anularSiri);
+    if (aviso) { await preguntar("Ya estás en la otra familia", aviso, "Entendido", "Cerrar"); }
+    /* Se vuelve a abrir la app ya como miembro de la familia nueva */
+    location.reload();
+  } catch (error) {
+    espera.close();
+    atenderFalloDeSesion(error);
+    ponerTexto(porId(notaId), textoDeFallo(error, AVISO_SIN_RUTA));
+  }
+}
+
+async function enviarOtraFamilia(evento) {
+  evento.preventDefault();
+  const codigo = porId("otra-familia-codigo").value.trim();
+  if (!codigo) {
+    ponerTexto(porId("otra-familia-nota"), "Escribe el código de la otra familia.");
+    return;
+  }
+  /* Antes de preguntar se intenta enviar lo pendiente a la familia actual */
+  confirmarCambios();
+  await sincronizar();
+  if (!(await confirmarCambioDeFamilia())) { return; }
+  const nombre = porId("otra-familia-nombre").value.trim() || "Móvil";
+  conectarYReabrir(codigo, nombre, porId("otra-familia-siri").checked, "otra-familia-nota");
+}
+
+function enviarCodigoDeFamilia(evento) {
+  evento.preventDefault();
+  const codigo = porId("alta-familia-codigo").value.trim();
+  if (!codigo) {
+    ponerTexto(porId("alta-error"), "Escribe el código de familia.");
+    return;
+  }
+  conectarYReabrir(codigo, nombreDeEsteMovil(), false, "alta-error");
 }
 
 /* Se borra ya, sin esperar a que se plieguen los bloques: puede haber códigos a la vista */
@@ -143,7 +265,7 @@ function usarSoloEsteMovil() {
   renderizar();
 }
 
-/* Ni el alta ni la espera al cambiar de usuario se cierran con Escape */
+/* Ni el alta, ni elegir quién eres, ni las esperas se cierran con Escape */
 function alCancelarAlta(evento) {
   evento.preventDefault();
 }
@@ -152,7 +274,8 @@ async function conectar(ruta, cuerpo, primero) {
   ponerTexto(porId("alta-error"), "Conectando…");
   try {
     const credencial = await pedirApi("POST", ruta, cuerpo);
-    if (!guardarSesion(credencial, primero)) {
+    await exigirPermisoDeFotos(credencial);
+    if (!(await entrarEnFamilia(credencial, primero))) {
       ponerTexto(porId("alta-error"), "Este móvil no deja guardar datos. Sal del modo privado y pide otro código.");
       return;
     }
@@ -205,6 +328,8 @@ function reintentarConexion() {
 function alQuedarListo() {
   if (porId("alta").open) { porId("alta").close(); }
   renderizar();
+  cargarExterno();
+  preguntarQuienEres();
 }
 
 function textoPerdidaDeAcceso(sinEnviar) {
@@ -216,6 +341,8 @@ function textoPerdidaDeAcceso(sinEnviar) {
 
 function alPerderAcceso(sinEnviar) {
   anularSuscripcionLocal();
+  cerrarQuienEres();
+  pintarMiembrosEnAjustes();
   prepararModo();
   renderizar();
   mostrarAlta(textoPerdidaDeAcceso(sinEnviar));
@@ -250,6 +377,7 @@ function olvidarFamilia() {
 function abrirFamilia() {
   ocultarAviso();
   olvidarFamilia();
+  pintarMiembrosEnAjustes();
   porId("familia").showModal();
   descargarDispositivos();
 }
@@ -295,12 +423,12 @@ async function crearCodigoDeInvitacion() {
   const hora = new Date(respuesta.caduca).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   porId("invitacion-codigo").textContent = respuesta.codigo;
   ponerTexto(porId("invitacion-nota"),
-    "Que " + respuesta.usuario + " lo escriba en su móvil antes de las " + hora + ". Solo sirve una vez.");
+    "Que " + nombreDe(respuesta.usuario) + " lo escriba en su móvil antes de las " + hora + ". Solo sirve una vez.");
 }
 
 function crearFilaDispositivo(dispositivo, ahora) {
   const propio = dispositivo.id === sincro.sesion.dispositivoId;
-  const nombre = dispositivo.usuario + " · " + dispositivo.nombre + (propio ? " (este móvil)" : "");
+  const nombre = nombreDe(dispositivo.usuario) + " · " + dispositivo.nombre + (propio ? " (este móvil)" : "");
   const uso = dispositivo.ultimoUso === null ? "sin usar todavía" : "usado " + textoHace(dispositivo.ultimoUso, ahora);
   const info = crear("span", "info");
   info.append(crear("span", "nombre", nombre), crear("span", "meta", uso));
@@ -385,11 +513,14 @@ async function copiarCampo(id) {
 
 /* ---------- Arranque ---------- */
 function iniciarConexion() {
-  if (necesitaAlta()) {
-    mostrarAlta("");
+  if (!estaSincronizado()) {
+    ponerSalidasAlDia();
+    if (necesitaAlta()) { mostrarAlta(""); }
     return;
   }
-  if (!estaSincronizado()) { return; }
   if (!sincro.iniciado) { mostrarAlta(""); }
+  preguntarQuienEres();
+  refrescarMiembros();
   sincronizar();
+  cargarExterno();
 }

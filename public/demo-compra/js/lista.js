@@ -90,7 +90,64 @@ function alEnviarBarra(evento) {
   const frase = campo.value.trim();
   if (!frase) { return; }
   campo.value = "";
+  renderizarEscritura();
   ejecutarFrase(frase);
+}
+
+/* ---------- Sugerencias al escribir ---------- */
+/* Lo escrito, si pide añadir una sola cosa; si no, null */
+function ordenEscrita() {
+  const ordenes = interpretarFrase(porId("texto-nuevo").value.trim());
+  return ordenes.length === 1 && ordenes[0].nombre && !ordenes[0].quitando ? ordenes[0] : null;
+}
+
+function productosParaLoEscrito(nombre) {
+  const busqueda = analizarBusqueda(nombre);
+  if (!busqueda) { return []; }
+  const propuestos = [];
+  for (let i = 0; i < datos.productos.length; i++) {
+    const producto = datos.productos[i];
+    if (!producto.retirado && coincideTexto(producto.nombre, busqueda.palabras)) { propuestos.push(producto); }
+  }
+  return propuestos.sort(compararNombre).slice(0, MAXIMO_AL_ESCRIBIR);
+}
+
+function crearOpcionAlEscribir(producto) {
+  const boton = crearBoton("opcion-escrita", "apuntarEscrito", producto.id);
+  boton.appendChild(crear("span", "", producto.nombre));
+  if (pendienteDeProducto(producto.id)) { boton.appendChild(crear("span", "meta", "ya está en la lista")); }
+  const fila = crear("li");
+  fila.appendChild(boton);
+  return fila;
+}
+
+function renderizarEscritura() {
+  const orden = ordenEscrita();
+  const productos = orden ? productosParaLoEscrito(orden.nombre) : [];
+  const lista = porId("escribiendo");
+  lista.replaceChildren();
+  for (let i = 0; i < productos.length; i++) {
+    lista.appendChild(crearOpcionAlEscribir(productos[i]));
+  }
+  lista.hidden = productos.length === 0;
+  /* Con solo espacios no hay nada que añadir: sigue el escáner */
+  porId("barra-anadir").classList.toggle("con-texto", porId("texto-nuevo").value.trim() !== "");
+}
+
+/* Se conserva la cantidad y el súper escritos; el nombre es el del producto elegido */
+function apuntarEscrito(valor) {
+  const orden = ordenEscrita();
+  if (!orden) { return; }
+  orden.nombre = productoPorId(valor).nombre;
+  const campo = porId("texto-nuevo");
+  campo.value = "";
+  renderizarEscritura();
+  const copia = iniciarCambio();
+  const lineas = [];
+  ejecutarAnadir(orden, lineas, null);
+  terminarCambio();
+  mostrarAviso("Añadido a la lista", lineas, copia);
+  campo.focus();
 }
 
 /* ---------- Añadir a la lista ---------- */
@@ -145,7 +202,7 @@ function registrarCompra(tienda, articulos) {
 /* Lo contado suma unidades; lo demás pasa a "Hay" */
 function sumarLoComprado(existencia, articulo, avisos) {
   if (!cuentaDe(existencia)) {
-    existencia.estado = "hay";
+    ponerEstado(existencia, "hay");
     return;
   }
   const resultado = sumarCompra(existencia, articulo);
@@ -197,7 +254,7 @@ function confirmarCompra() {
 function lineasSinComprar(encargos) {
   const lineas = [];
   for (let i = 0; i < encargos.length; i++) {
-    lineas.push("Sin comprar: " + productoPorId(encargos[i].productoId).nombre + " (encargo de " + encargos[i].autor + ")");
+    lineas.push("Sin comprar: " + productoPorId(encargos[i].productoId).nombre + " (encargo de " + nombreDe(encargos[i].autor) + ")");
   }
   return lineas;
 }
@@ -222,8 +279,22 @@ function renderizarLista() {
   renderizarVoyYo();
   renderizarFiltro();
   renderizarTotal();
+  renderizarCabeceraDeLista();
   renderizarSugerencias();
   renderizarBloques();
+  renderizarListaVacia();
+}
+
+/* Cuántas cosas quedan, bajo el título, y cuántas lleva la cesta */
+function renderizarCabeceraDeLista() {
+  const total = pendientesDeTienda(ui.filtro).length;
+  /* A cero no se dice nada: ya lo cuenta el estado vacío */
+  ponerTexto(porId("cuenta-lista"), total === 0 ? "" : total + (total === 1 ? " cosa por comprar" : " cosas por comprar"));
+  const enCarro = articulosEnCarro().length;
+  porId("cesta-numero").textContent = String(enCarro);
+  porId("cesta-numero").hidden = enCarro === 0;
+  const detalle = enCarro === 0 ? "" : ", " + enCarro + " en el carro";
+  porId("boton-menu-compra").setAttribute("aria-label", "Comprar y compartir" + detalle);
 }
 
 function renderizarFiltro() {
@@ -231,7 +302,8 @@ function renderizarFiltro() {
   const opciones = [TODOS].concat(TIENDAS);
   filtro.replaceChildren();
   for (let i = 0; i < opciones.length; i++) {
-    const ficha = crearFicha("filtrar", opciones[i], opciones[i], ui.filtro === opciones[i]);
+    const ficha = crearFicha("filtrar", opciones[i], "", ui.filtro === opciones[i]);
+    ficha.appendChild(opciones[i] === TODOS ? crear("span", "", TODOS) : crearMarcaTienda(opciones[i], false));
     const salida = salidaDe(opciones[i]);
     if (salida) { ficha.appendChild(crear("span", "ficha-salida", textoQuienVa(salida))); }
     ficha.appendChild(crear("span", "ficha-total", textoProductos(pendientesDeTienda(opciones[i]).length)));
@@ -244,8 +316,12 @@ function renderizarFiltro() {
 function renderizarBotonSuper() {
   const filtrado = ui.filtro !== TODOS;
   const total = " · " + textoProductos(pendientesDeTienda(ui.filtro).length);
-  porId("boton-super-texto").textContent = (filtrado ? "Solo " + ui.filtro : "Súper: " + TODOS) + total;
+  porId("boton-super-texto").replaceChildren(filtrado ?
+    crearLineaConMarca("span", ui.filtro, true, "Solo", textoProductos(pendientesDeTienda(ui.filtro).length)) :
+    "Súper: " + TODOS + total);
   porId("boton-super").classList.toggle("activo", filtrado);
+  /* Sin nada apuntado no hay nada que filtrar */
+  porId("acciones-lista").hidden = !filtrado && datos.pendientes.length === 0;
   porId("quitar-filtro").hidden = !filtrado;
 }
 
@@ -264,7 +340,8 @@ function renderizarTotal() {
   const total = porId("total");
   /* Los precios son de ejemplo */
   total.hidden = !esDemo() || articulos.length === 0;
-  total.textContent = "Estimado: " + formatearPrecio(suma) + " · " + sinPrecio + " sin precio (precios de ejemplo)";
+  const estimado = sinPrecio === articulos.length ? "sin precio" : formatearPrecio(suma) + " · " + sinPrecio + " sin precio";
+  total.textContent = "Estimado: " + estimado + " (precios de ejemplo)";
 }
 
 function compararPrioridad(primero, segundo) {
@@ -316,33 +393,60 @@ function renderizarBloques() {
   for (let i = 0; i < secciones.length; i++) {
     contenedor.appendChild(crearPasillo(secciones[i]));
   }
-  if (secciones.length === 0) {
-    contenedor.appendChild(crear("p", "vacio", "No queda nada pendiente aquí. Añade algo abajo."));
+}
+
+function renderizarListaVacia() {
+  const contenedor = porId("lista-vacia");
+  contenedor.replaceChildren();
+  if (pendientesDeTienda(ui.filtro).length > 0) { return; }
+  if (ui.filtro !== TODOS) {
+    const verTodo = crearBoton("boton boton-borde", "filtrar", TODOS, "Ver todos los súper");
+    contenedor.appendChild(crearEstadoVacio(ICONO_MARCA, "Nada pendiente en " + ui.filtro, "En los demás puede quedar algo.", verTodo));
+    return;
   }
+  contenedor.appendChild(crearEstadoVacio(ICONO_CARRO, "No falta nada", "Escribe abajo o toca la estrella de arriba.", null));
 }
 
 function crearTituloBloque(grupo) {
   const titulo = crear("h2", "bloque-titulo");
-  titulo.append(crear("span", "", grupo.tienda), crear("span", "bloque-total", textoProductos(grupo.total)));
+  titulo.append(crearMarcaTienda(grupo.tienda, true), crear("span", "bloque-total", textoProductos(grupo.total)));
+  return titulo;
+}
+
+/* La cabecera de cada pasillo lo pliega o lo despliega */
+function crearCabeceraDePasillo(grupo, abierta) {
+  const boton = crearBoton("pasillo-cabecera", "plegar", grupo.seccion.id);
+  boton.dataset.foco = "plegar-" + grupo.seccion.id;
+  boton.setAttribute("aria-expanded", String(abierta));
+  boton.append(crear("span", "pasillo-nombre", grupo.seccion.nombre),
+    crear("span", "pasillo-total", String(grupo.articulos.length)), crearIcono(ICONO_FLECHA, 22, "flecha"));
+  const titulo = crear("h2", "pasillo-rotulo");
+  titulo.appendChild(boton);
   return titulo;
 }
 
 function crearPasillo(grupo) {
-  const clave = grupo.seccion.id;
-  const abierta = !ui.plegadas[clave];
-  const pasillo = crear("div", "pasillo s-" + grupo.seccion.id);
-  const titulo = crear("h3");
-  const cartel = crearCartel(crearBoton("cartel", "plegar", clave), grupo.seccion.icono, grupo.seccion.nombre, grupo.articulos.length);
-  cartel.setAttribute("aria-expanded", String(abierta));
-  cartel.appendChild(crearIcono(ICONO_FLECHA, 22, "flecha"));
-  titulo.appendChild(cartel);
-  const estante = crear("ul", "estante");
-  estante.hidden = !abierta;
+  const abierta = !ui.plegadas[grupo.seccion.id];
+  const pasillo = crear("div", "grupo-pasillo");
+  const baldosas = crear("ul", "baldosas");
+  baldosas.hidden = !abierta;
   for (let i = 0; i < grupo.articulos.length; i++) {
-    estante.appendChild(crearFila(grupo.articulos[i]));
+    baldosas.appendChild(crearFila(grupo.articulos[i]));
   }
-  pasillo.append(titulo, estante);
+  pasillo.append(crearCabeceraDePasillo(grupo, abierta), baldosas);
   return pasillo;
+}
+
+function plegar(seccion) {
+  ui.plegadas[seccion] = !ui.plegadas[seccion];
+  renderizar();
+}
+
+/* Si la foto no carga no se pone ningún dibujo en su lugar */
+function crearHuecoSinFoto() {
+  const hueco = crear("span");
+  hueco.hidden = true;
+  return hueco;
 }
 
 function crearEtiquetas(pendiente) {
@@ -359,7 +463,7 @@ function crearEtiquetas(pendiente) {
     etiquetas.appendChild(crearEtiqueta("etiqueta-auto", ICONO_AUTOMATICO, "Apuntada sola"));
   }
   if (pendiente.salidaId) {
-    etiquetas.appendChild(crearEtiqueta("etiqueta-encargo", ICONO_ENCARGO, "Encargo de " + pendiente.autor));
+    etiquetas.appendChild(crearEtiqueta("etiqueta-encargo", ICONO_ENCARGO, "Encargo de " + nombreDe(pendiente.autor)));
   }
   if (pendiente.sinEnviar) { etiquetas.appendChild(crearEtiquetaSinEnviar()); }
   return etiquetas;
@@ -367,19 +471,22 @@ function crearEtiquetas(pendiente) {
 
 function crearFila(pendiente) {
   const producto = productoPorId(pendiente.productoId);
-  const fila = crear("li", pendiente.enCarro ? "fila en-carro" : "fila");
+  const fila = crear("li", pendiente.enCarro ? "baldosa deslizable en-carro" : "baldosa deslizable");
   const casilla = crearCasilla("alternarCarro", pendiente.id, pendiente.enCarro, "En el carro: " + producto.nombre);
   const detalle = crearBoton("detalle", "abrirDetalle", pendiente.id);
   const texto = crear("span", "texto");
-  const meta = crear("span", "meta");
-  /* Con todos los supermercados a la vez, cada fila dice cuál es el suyo */
-  const tienda = ui.filtro === TODOS ? " · " + pendiente.tienda : "";
-  meta.append(crear("span", "cantidad", textoCantidad(pendiente)), tienda);
+  const meta = crear("span", "meta linea-con-marca");
+  /* Con todos los supermercados a la vez, cada una dice cuál es el suyo */
+  meta.appendChild(crear("span", "", textoCantidad(pendiente)));
+  if (ui.filtro === TODOS) { meta.appendChild(crearMarcaTienda(pendiente.tienda, true)); }
   texto.append(crear("span", "nombre", producto.nombre), meta, crearEtiquetas(pendiente));
   detalle.setAttribute("aria-haspopup", "dialog");
-  detalle.append(crearMiniatura(producto.seccion, fotoDe(producto)), texto,
-    crear("span", "solo-lectores", ". Ver ficha: cantidad y prioridad"));
-  fila.append(casilla, detalle, crearBotonQuitar(pendiente));
+  detalle.append(texto, crear("span", "solo-lectores", ". Ver ficha: cantidad, prioridad y quitar de la lista"));
+  const piezas = [casilla];
+  const foto = fotoEnListaYCasa(producto);
+  if (foto) { piezas.push(crearFoto(foto, "baldosa-foto", crearHuecoSinFoto)); }
+  piezas.push(detalle);
+  fila.appendChild(crearFrenteDeslizable(pendiente, piezas));
   return fila;
 }
 
@@ -405,7 +512,7 @@ function actualizarEnlaceWhatsapp() {
   porId("whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(lineas.join("\n"));
 }
 
-/* ---------- Sugerencias: queda poco y recordatorios ---------- */
+/* ---------- Sugerencias: queda poco, recordatorios y temporada ---------- */
 /* Días (de más reciente a más antiguo, sin repetir) en que se compró un producto */
 function diasDeCompra(productoId) {
   const dias = [];
@@ -444,7 +551,64 @@ function calcularSugerencias() {
       recordatorios.push({ clave: "frecuencia-" + producto.id, producto: producto, texto: texto });
     }
   }
-  return recordatorios.concat(pocas);
+  const sugerencias = recordatorios.concat(pocas);
+  const deTemporada = sugerenciaDeTemporada(sugerencias);
+  return deTemporada ? sugerencias.concat(deTemporada) : sugerencias;
+}
+
+/* Tiene que empezar por la palabra: el zumo de naranja o el yogur de fresa no son fruta de temporada */
+function seLlamaComo(producto, palabras) {
+  const nombre = sinPlural(producto.nombre) + " ";
+  for (let i = 0; i < palabras.length; i++) {
+    if (nombre.startsWith(sinPlural(palabras[i]) + " ")) { return true; }
+  }
+  return false;
+}
+
+/* Algo que la familia ha comprado alguna vez, pero no últimamente, y que no está apuntado ni en casa */
+function sePuedeProponerDeTemporada(producto) {
+  if (producto.retirado || pendienteDeProducto(producto.id)) { return false; }
+  if (producto.seccion !== "fruta" && producto.seccion !== SIN_CLASIFICAR) { return false; }
+  const existencia = existenciaDe(producto.id);
+  if (existencia && estadoDe(existencia) === "hay") { return false; }
+  const dias = diasDeCompra(producto.id);
+  return dias.length > 0 && dias[0] >= DIAS_SIN_COMPRAR_LO_DE_TEMPORADA;
+}
+
+function yaSeSugiere(sugerencias, producto) {
+  for (let i = 0; i < sugerencias.length; i++) {
+    if (sugerencias[i].producto.id === producto.id) { return true; }
+  }
+  return false;
+}
+
+/* El primer producto de la familia, en el orden de la tabla, que esté en temporada y se pueda proponer */
+function productoDeTemporada(mes, otras) {
+  for (let i = 0; i < PRODUCTOS_DE_TEMPORADA.length; i++) {
+    if (!PRODUCTOS_DE_TEMPORADA[i].meses.includes(mes)) { continue; }
+    for (let j = 0; j < datos.productos.length; j++) {
+      const producto = datos.productos[j];
+      if (seLlamaComo(producto, PRODUCTOS_DE_TEMPORADA[i].palabras) && sePuedeProponerDeTemporada(producto) &&
+          !yaSeSugiere(otras, producto)) {
+        return producto;
+      }
+    }
+  }
+  return null;
+}
+
+/*
+ * Como mucho una, sin repetir lo que ya se sugiere por otra cosa. Descartarla no trae otra en su lugar: la
+ * elegida no depende de lo descartado
+ */
+function sugerenciaDeTemporada(otras) {
+  const hoy = sumarDias(0);
+  const producto = productoDeTemporada(mesDeFecha(hoy), otras);
+  if (!producto) { return null; }
+  return {
+    clave: "temporada-" + producto.id + "-" + hoy.slice(0, 7), producto: producto,
+    texto: "Es temporada de " + minusculaInicial(producto.nombre) + ". ¿Apuntar?"
+  };
 }
 
 function sugerenciasVisibles() {
@@ -469,7 +633,7 @@ function crearSugerencia(sugerencia) {
 }
 
 function crearBotonSugerencias(total) {
-  const boton = crearBoton("boton boton-borde boton-sugerencias", "alternarSugerencias", undefined, "Sugerencias (" + total + ")");
+  const boton = crearBoton("boton boton-sugerencias", "alternarSugerencias", undefined, "Sugerencias (" + total + ")");
   boton.dataset.foco = "alternarSugerencias";
   boton.setAttribute("aria-expanded", String(ui.sugerenciasAbiertas));
   boton.appendChild(crearIcono(ICONO_FLECHA, 22, "flecha"));
@@ -525,8 +689,15 @@ function renderizarCompra() {
   porId("progreso-texto").textContent = enCarro + " de " + articulos.length + " en el carro";
   porId("progreso").max = Math.max(articulos.length, 1);
   porId("progreso").value = enCarro;
-  porId("compra-vacio").hidden = articulos.length > 0;
+  pintarCompraVacia(articulos.length === 0);
   renderizarContadorEncargos(articulos);
+}
+
+/* Sin pendientes no hay cabecera ni contador: solo el aviso y el botón de volver */
+function pintarCompraVacia(vacia) {
+  porId("compra-cabecera").hidden = vacia;
+  porId("compra-vacio").hidden = !vacia;
+  ponerTexto(porId("compra-vacio-nota"), ui.filtro === TODOS ? "La lista está al día." : "Nada pendiente en " + ui.filtro + ".");
 }
 
 function renderizarContadorEncargos(articulos) {
@@ -541,7 +712,7 @@ function renderizarContadorEncargos(articulos) {
 }
 
 function crearFilaCompra(pendiente, seccion) {
-  const elemento = crear("li", "compra-articulo s-" + seccion.id);
+  const elemento = crear("li", "compra-articulo deslizable s-" + seccion.id);
   const boton = crearBoton("compra-fila", "alternarCarro", pendiente.id);
   boton.dataset.foco = "compra-" + pendiente.id;
   hacerMarcable(boton, pendiente.enCarro);
@@ -552,6 +723,6 @@ function crearFilaCompra(pendiente, seccion) {
     crearEtiquetas(pendiente)
   );
   boton.append(crearCaja(), texto);
-  elemento.append(boton, crearBotonQuitar(pendiente));
+  elemento.appendChild(crearFrenteDeslizable(pendiente, [boton]));
   return elemento;
 }

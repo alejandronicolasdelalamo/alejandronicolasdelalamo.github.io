@@ -2,7 +2,6 @@
 /* Eliminar (de la lista, de casa o del todo) y corregir el nombre o la unidad de un producto */
 
 const MAXIMO_ALIAS = 20;
-const ICONO_PAPELERA = "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6";
 
 /* ---------- Modelo (sin DOM) ---------- */
 function quitarPendientesDe(productoId) {
@@ -84,10 +83,29 @@ function pasarPendientes(origen, destino) {
   }
 }
 
+/* En cada cadena manda el enlace que ya tuviera el producto que queda */
+function pasarEnlacesExternos(origen, destino) {
+  if (!origen.enlacesExternos) { return; }
+  destino.enlacesExternos = Object.assign({}, origen.enlacesExternos, destino.enlacesExternos);
+}
+
+/* Lo oculto o preferido de un producto va con él, salvo que el que queda ya tenga lo suyo */
+function pasarIntereses(origen, destino) {
+  const anterior = interesDe("producto", origen.id);
+  if (!anterior) { return; }
+  quitarPorId(datos.intereses, anterior.id);
+  if (!interesDe("producto", destino.id)) {
+    datos.intereses.push(Object.assign({}, anterior, { id: idDeInteres("producto", destino.id), clave: destino.id }));
+  }
+}
+
 /* El nombre corregido es el de otro producto: todo pasa a él y el mal apuntado se retira */
 function juntarProductos(origen, destino) {
   pasarPendientes(origen, destino);
   pasarExistencia(origen, destino);
+  pasarPrecios(origen, destino);
+  pasarEnlacesExternos(origen, destino);
+  pasarIntereses(origen, destino);
   const nombres = [origen.nombre].concat(origen.alias || []);
   for (let i = 0; i < nombres.length; i++) {
     aprenderAlias(destino, nombres[i]);
@@ -127,11 +145,16 @@ function cambiarUnidadDeProducto(producto, unidad) {
 }
 
 /* ---------- Pantalla ---------- */
-function crearBotonQuitar(pendiente) {
-  const boton = crearBoton("icono-boton quitar-linea", "quitarDeLista", pendiente.id);
-  boton.setAttribute("aria-label", "Quitar " + productoPorId(pendiente.productoId).nombre);
-  boton.appendChild(crearIcono(ICONO_PAPELERA, 24));
-  return boton;
+/*
+ * Lo que se desliza de una fila. "Borrar" va a continuación, fuera de la vista: aparece al deslizar y
+ * también al llegar a él con el teclado o el lector de pantalla
+ */
+function crearFrenteDeslizable(pendiente, piezas) {
+  const frente = crear("div", "deslizable-frente");
+  const borrar = crearBoton("borrar-deslizando", "quitarDeLista", pendiente.id, "Borrar");
+  borrar.setAttribute("aria-label", "Borrar " + productoPorId(pendiente.productoId).nombre + " de la lista");
+  frente.append(...piezas, borrar);
+  return frente;
 }
 
 function quitarDeLista(valor) {
@@ -183,7 +206,6 @@ function borrarProducto() {
   cerrarDialogos(["borrar-producto", "hoja"]);
   const copia = iniciarCambio();
   retirarProducto(producto);
-  delete ui.seleccion[producto.id];
   terminarCambio();
   mostrarAviso("Producto borrado del todo", [producto.nombre, "Las compras pasadas se conservan."], copia);
 }

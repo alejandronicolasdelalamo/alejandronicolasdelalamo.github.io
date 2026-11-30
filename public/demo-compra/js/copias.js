@@ -31,7 +31,7 @@ function textoDeCosas(total) {
 
 function textoDetalleDeCopia(copia) {
   const partes = [ORIGENES_COPIA[copia.origen] || "Copia", textoDeCosas(copia.entidades)];
-  if (copia.autor) { partes.push(copia.autor); }
+  if (copia.autor) { partes.push(nombreDe(copia.autor)); }
   return partes.join(" · ");
 }
 

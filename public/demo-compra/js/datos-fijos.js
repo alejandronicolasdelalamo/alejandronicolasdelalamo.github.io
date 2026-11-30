@@ -15,7 +15,7 @@ const SECCIONES = [
   { id: "panaderia", nombre: "Panadería", ubicacion: "almacen", icono: "M5 11C2 10 3 5 8 5h8c5 0 6 5 3 6v8H5zM9 9l2 3M14 9l2 3" },
   { id: "lacteos", nombre: "Lácteos y huevos", ubicacion: "nevera", icono: "M8 3h8v3l2 4v11H6V10l2-4zM8 6h8M6 13h12" },
   { id: "carne", nombre: "Carne", ubicacion: "nevera", icono: "M14 4c4 0 7 3 7 6 0 5-6 6-9 5l-3 3a2 2 0 1 1-3 1 2 2 0 1 1 1-3l3-3c-1-4 0-9 4-9z" },
-  { id: "despensa", nombre: "Despensa", ubicacion: "almacen", icono: "M7 3h10v3H7zM6 9l1-3h10l1 3v12H6zM6 12h12M6 17h12" },
+  { id: "despensa", nombre: "Básicos y secos", ubicacion: "almacen", icono: "M7 3h10v3H7zM6 9l1-3h10l1 3v12H6zM6 12h12M6 17h12" },
   { id: "congelados", nombre: "Congelados", ubicacion: "congelador", icono: "M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3" },
   { id: "bebidas", nombre: "Bebidas", ubicacion: "almacen", icono: "M6 7h10v14H6zM16 10h3v7h-3M9 11v6M13 11v6M6 7c0-5 10-5 10 0" },
   { id: "limpieza", nombre: "Limpieza", ubicacion: "bano", icono: "M9 9h6l2 4v8H7v-8zM10 9V5h4v4M10 5H6l-1 3M17 4h3M17 7l3 1" },
@@ -25,11 +25,30 @@ const SECCIONES = [
   { id: "mascotas", nombre: "Mascotas", ubicacion: "almacen", icono: "M12 12c-3 0-6 4-6 6s2 3 6 1c4 2 6 1 6-1s-3-6-6-6zM5 11h.01M9 6h.01M15 6h.01M19 11h.01" },
   { id: SIN_CLASIFICAR, nombre: "Sin clasificar", ubicacion: "almacen", icono: "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 3M12 19h.01" }
 ];
+/* Cómo se llama cada zona de la casa en todo lo que se pinta */
+const NOMBRES_ZONA = { nevera: "Nevera", almacen: "Despensa", congelador: "Congelador", bano: "Baño" };
 const UBICACIONES = [
-  { id: "nevera", nombre: "Nevera", icono: "M6 3h12v18H6zM6 10h12M9 6v2M9 13v4" },
-  { id: "almacen", nombre: "Almacén (despensa)", icono: "M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16M8 9V6h3v3M13 15v-3h3v3" },
-  { id: "congelador", nombre: "Congelador", icono: "M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3" },
-  { id: "bano", nombre: "Baño y limpieza", icono: "M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0M7 20l-1 2M17 20l1 2" }
+  { id: "nevera", nombre: NOMBRES_ZONA.nevera, icono: "M6 3h12v18H6zM6 10h12M9 6v2M9 13v4" },
+  { id: "almacen", nombre: NOMBRES_ZONA.almacen, icono: "M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16M8 9V6h3v3M13 15v-3h3v3" },
+  { id: "congelador", nombre: NOMBRES_ZONA.congelador, icono: "M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3" },
+  { id: "bano", nombre: NOMBRES_ZONA.bano, icono: "M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0M7 20l-1 2M17 20l1 2" }
+];
+/*
+ * Lo que no se congela: [con qué empieza el nombre, trozos con los que sí se puede]. Solo vale si es lo
+ * primero del nombre: "arroz con leche" o "salsa de tomate" son otra cosa
+ */
+const YA_PREPARADO = ["congelad", "almibar"];
+const NO_CONGELABLE = [
+  ["yogur", ["helado"]], ["leche", ["coco", "condensada", "evaporada", "polvo"]], ["huevo", []],
+  ["lechuga", []], ["rucula", []], ["canonigo", []], ["escarola", []], ["endibia", []], ["brote", []],
+  ["ensalada", []], ["espinaca", []], ["pepino", []],
+  ["tomate", ["frito", "triturado", "concentrado", "tamizado", "pelado"]],
+  ["patata", ["frit", "pure", "cocida"]], ["mayonesa", []], ["queso fresco", []], ["queso de burgos", []],
+  ["manzana", []], ["pera", []], ["platano", []], ["banana", []], ["naranja", []], ["mandarina", []],
+  ["clementina", []], ["limon", []], ["lima", []], ["pomelo", []], ["kiwi", []], ["melocoton", []],
+  ["nectarina", []], ["paraguaya", []], ["albaricoque", []], ["ciruela", []], ["cereza", []],
+  ["uva", ["pasa"]], ["fresa", []], ["freson", []], ["sandia", []], ["melon", []], ["pina", []],
+  ["mango", []], ["aguacate", []], ["caqui", []], ["granada", []], ["higo", ["seco"]]
 ];
 const ESTADOS_CASA = [
   { id: "hay", nombre: "Hay" },
@@ -73,15 +92,32 @@ const ICONO_SIN_ENVIAR = "M12 3a9 9 0 1 0 .01 0zM6 6l12 12";
 const PASTILLAS = [
   { id: "favoritos", nombre: "Favoritos" },
   { id: "frecuentes", nombre: "Frecuentes" },
-  { id: "lista", nombre: "Listas" },
-  { id: "receta", nombre: "Recetas" },
-  { id: "ofertas", nombre: "Ofertas" }
+  { id: "lista", nombre: "Listas" }
+];
+/* ---------- Ofertas ---------- */
+const FIN_DOMINGO = "domingo";
+const FIN_OTRA_FECHA = "otra";
+/* Cuándo acaba una oferta: "dias" desde hoy */
+const FINES_DE_OFERTA = [
+  { id: FIN_DOMINGO, nombre: "Domingo" },
+  { id: "semana", nombre: "1 semana", dias: 7 },
+  { id: "quincena", nombre: "2 semanas", dias: 14 },
+  { id: FIN_OTRA_FECHA, nombre: "Otra fecha" }
+];
+/* Páginas oficiales. La de Ahorramás es solo su portada; de Mercadona no hemos encontrado folleto */
+const FOLLETOS = [
+  { tienda: "Día", texto: "Folleto", url: "https://www.dia.es/folleto" },
+  { tienda: "Carrefour", texto: "Tiendas en Madrid", url: "https://www.carrefour.es/tiendas-carrefour/comunidad-de-madrid/" },
+  { tienda: "Ahorramás", texto: "Página principal", url: "https://www.ahorramas.com/" }
 ];
 const ICONO_FLECHA = "M6 9l6 6 6-6";
 const ICONO_MARCA = "M5 12l5 5 9-10";
 const ICONO_CERRAR = "M6 6l12 12M18 6L6 18";
 const ICONO_CARRO = "M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01";
 const ICONO_ESTRELLA = "M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.7l6.2-.9z";
+const ICONO_MAS = "M12 5v14M5 12h14";
+/* Un libro abierto: la pestaña Recetas */
+const ICONO_RECETAS = "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13";
 const ICONO_SUBIR = "M12 19V5M6 11l6-6 6 6";
 const ICONO_BAJAR = "M12 5v14M6 13l6 6 6-6";
 
@@ -160,6 +196,8 @@ const MAXIMO_MINIMO = 99;
 /* Al marcar "Hay" a mano se supone que quedan estas unidades por encima del mínimo */
 const MARGEN_HAY = 2;
 const VERSION_DATOS = 2;
+/* Presupuesto del mes como mucho: 100.000 €, en céntimos */
+const MAXIMO_PRESUPUESTO = 10000000;
 
 /* ---------- Género de los nombres para el historial (lo que no termina como se espera) ---------- */
 const NOMBRES_FEMENINOS = ["leche", "carne", "sal", "miel", "coliflor", "nuez"];
@@ -189,17 +227,6 @@ const PATRON_CANTIDAD_FINAL = /\s+x\s?(\d+)$/;
 const PATRON_UNIDAD = /^(?!bolsas? de basura)([a-z]+)(\s+y\s+medio)?\s+de\s+/;
 const PATRON_ARTICULO = /^(el|la|los|las|unos|unas)\s+/;
 
-/* ---------- Datos de ejemplo de ofertas (precios inventados) ---------- */
-const OFERTAS = [
-  { nombre: "Cerveza", formato: "Pack de 12 latas de 33 cl", tienda: "Carrefour", cantidad: 1, unidad: "pack", antes: 6.99, ahora: 5.49 },
-  { nombre: "Turrón", formato: "Tableta de turrón blando, 250 g", tienda: "Mercadona", cantidad: 1, unidad: "tableta", antes: 3.80, ahora: 2.95 },
-  { nombre: "Detergente", formato: "Bote de 40 lavados", tienda: "Día", cantidad: 1, unidad: "bote", antes: 7.50, ahora: 5.95 },
-  { nombre: "Aceite de oliva", formato: "Botella de 1 litro", tienda: "Ahorramás", cantidad: 1, unidad: "botella", antes: 8.45, ahora: 7.29 }
-];
-const COMPARATIVAS = [
-  { producto: "Cerveza, pack de 12 latas", precios: [["Carrefour", 5.49], ["Mercadona", 6.36], ["Ahorramás", 6.60], ["Día", 6.12]] },
-  { producto: "Turrón blando, 250 g", precios: [["Mercadona", 2.95], ["Carrefour", 3.45], ["Día", 3.19]] }
-];
 const AVISOS = ["Alguien añade algo a la lista", "Oferta en un producto vigilado", "Se añade algo urgente"];
 /* Cada frase se "dicta" por trozos completos, para poder parar en cualquier momento */
 const FRASES_DEMO = [
@@ -207,7 +234,7 @@ const FRASES_DEMO = [
   ["cerveza urgente", " y 2 paquetes de galletas", " en Carrefour"]
 ];
 /* Códigos inventados para el escáner simulado; el último no está en el catálogo */
-const CODIGOS_DEMO = ["8410000000017", "8410000000024", "8410000000031", "8499999999999"];
+const CODIGOS_DEMO = ["8410000000047", "8410000000023", "8410000000030", "8499999999990"];
 /* Gasto de ejemplo de meses anteriores que no aparece en el historial detallado */
 const GASTO_BASE_MESES = [
   { anio: 2026, mes: 7, importe: 412.30 },
@@ -224,6 +251,8 @@ const DURACION_SINCRONIZADO = 4000;
 const DIAS_RECIENTES = 7;
 const MILISEGUNDOS_DIA = 86400000;
 const MAXIMO_FRECUENTES = 10;
+/* Lista: productos que se proponen al escribir */
+const MAXIMO_AL_ESCRIBIR = 4;
 /* Con menos compras no se puede hablar de costumbre */
 const MINIMO_PARA_RECORDAR = 3;
 const MARGEN_RECORDATORIO = 1.2;

@@ -10,6 +10,8 @@ function patronPalabras(clave) {
 const PATRON_COMPLEMENTO = /(^|\s)(de|del|con|sin|para|sabor|al|a la)(\s|$)/;
 
 function nombraLoPrincipal(normal, clave) {
+  /* Descarte rápido: se llama para cada producto de un catálogo entero */
+  if (!normal.includes(clave.split(" ")[0])) { return false; }
   const coincidencia = patronPalabras(clave).exec(normal);
   return coincidencia !== null && !PATRON_COMPLEMENTO.test(normal.slice(0, coincidencia.index));
 }

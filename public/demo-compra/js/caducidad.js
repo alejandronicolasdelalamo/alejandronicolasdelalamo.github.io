@@ -1,5 +1,5 @@
 "use strict";
-/* Caducidades: fechas, "Gastar primero" y chips de fecha */
+/* Caducidades: fechas, "Caduca antes" y chips de fecha */
 
 /* ---------- Modelo (sin DOM) ---------- */
 /* Las fechas se guardan como "AAAA-MM-DD" y se comparan siempre a las 00:00 locales */
@@ -92,12 +92,56 @@ function ponerCaducidadDeCompra(producto, anterior) {
   }
 }
 
+function contieneAlguno(texto, trozos) {
+  for (let i = 0; i < trozos.length; i++) {
+    if (texto.includes(trozos[i])) { return true; }
+  }
+  return false;
+}
+
+function esCongelable(producto) {
+  const normal = normalizar(producto.nombre);
+  if (contieneAlguno(normal, YA_PREPARADO)) { return true; }
+  for (let i = 0; i < NO_CONGELABLE.length; i++) {
+    const coincidencia = patronPalabras(NO_CONGELABLE[i][0]).exec(normal);
+    if (coincidencia && coincidencia.index === 0) { return contieneAlguno(normal, NO_CONGELABLE[i][1]); }
+  }
+  return true;
+}
+
+/* "sinfecha" cuando no la tiene */
+function nivelDeExistencia(existencia) {
+  return existencia.caduca ? nivelCaducidad(diasHasta(existencia.caduca)) : "sinfecha";
+}
+
+/*
+ * Lo que se puede hacer con un producto según lo cerca que esté de caducar, en el orden de los botones.
+ * Lo caducado nunca se congela; sin urgencia solo cabe congelar
+ */
+function accionesDeCaducidad(producto, nivel) {
+  if (nivel === "caducado") { return ["tirar", "gastado", "mas"]; }
+  const congelar = producto.ubicacion === "nevera" && esCongelable(producto) ? ["congelar"] : [];
+  if (nivel === "gastar" || nivel === "pronto") { return ["gastado"].concat(congelar, "mas"); }
+  return congelar;
+}
+
+function sePuedeCongelar(existencia) {
+  return accionesDeCaducidad(productoPorId(existencia.productoId), nivelDeExistencia(existencia)).includes("congelar");
+}
+
 /* Deja el producto sin nada; en lo contado devuelve lo que la lista haya cambiado sola */
 function marcarAcabado(existencia) {
   if (cuentaDe(existencia)) { return ponerCantidad(existencia, 0); }
-  existencia.estado = "acabado";
+  ponerEstado(existencia, "acabado");
   ponerCaducidad(existencia, null, false);
   return null;
+}
+
+/* Tirar deja el producto como acabado y anota el día. Devuelve lo que la lista haya cambiado sola */
+function tirarExistencia(existencia) {
+  const reposicion = marcarAcabado(existencia);
+  existencia.tirado = sumarDias(0);
+  return reposicion;
 }
 
 /* La fecha estimada depende del sitio y se recalcula; la puesta a mano se conserva */
@@ -125,14 +169,23 @@ function compararCaducidad(primera, segunda) {
   return primera.caduca.localeCompare(segunda.caduca);
 }
 
-/* Existencias que caducan en pocos días o ya han caducado, la más urgente primero */
-function porGastarPrimero() {
+/* Todas las existencias con fecha, la que antes caduca primero */
+function porCaducidad() {
   const resultado = [];
   for (let i = 0; i < datos.existencias.length; i++) {
-    const existencia = datos.existencias[i];
-    if (existencia.caduca && diasHasta(existencia.caduca) <= DIAS_AVISO_CADUCIDAD) { resultado.push(existencia); }
+    if (datos.existencias[i].caduca) { resultado.push(datos.existencias[i]); }
   }
   return resultado.sort(compararCaducidad);
+}
+
+/* Existencias que caducan en pocos días o ya han caducado, la más urgente primero */
+function porGastarPrimero() {
+  const conFecha = porCaducidad();
+  const resultado = [];
+  for (let i = 0; i < conFecha.length; i++) {
+    if (diasHasta(conFecha[i].caduca) <= DIAS_AVISO_CADUCIDAD) { resultado.push(conFecha[i]); }
+  }
+  return resultado;
 }
 
 function chipDeFecha(caduca) {
@@ -185,39 +238,43 @@ function crearCampoFecha(id, caduca) {
   return etiqueta;
 }
 
-/* ---------- Pintado: Gastar primero ---------- */
+/* ---------- Pintado: Caduca antes ---------- */
 function renderizarGastarPrimero() {
   const contenedor = porId("gastar-primero");
-  const urgentes = porGastarPrimero();
+  const conFecha = porCaducidad();
   contenedor.replaceChildren();
-  contenedor.hidden = urgentes.length === 0;
+  contenedor.hidden = conFecha.length === 0;
   if (contenedor.hidden) { return; }
   const tarjetas = crear("div");
   tarjetas.id = "gastar-tarjetas";
   tarjetas.hidden = !ui.gastarAbierto;
-  pintarTarjetasGastar(tarjetas, urgentes);
+  pintarTarjetasGastar(tarjetas, conFecha);
   const titulo = crear("h3");
-  titulo.appendChild(crearBarraGastar(urgentes.length));
+  titulo.appendChild(crearBarraGastar(porGastarPrimero().length));
   contenedor.append(titulo, tarjetas);
 }
 
-/* Una sola línea que despliega las tarjetas */
-function crearBarraGastar(total) {
+/* Una sola línea que despliega las tarjetas; el número son las urgentes */
+function crearBarraGastar(urgentes) {
   const boton = crearBoton("barra-gastar", "alternarGastar");
   boton.dataset.foco = "alternarGastar";
   boton.setAttribute("aria-expanded", String(ui.gastarAbierto));
   boton.setAttribute("aria-controls", "gastar-tarjetas");
-  boton.append(crearIcono(ICONOS_CADUCIDAD.gastar, 22), crear("span", "", "Gastar primero (" + total + ")"),
-    crearIcono(ICONO_DESPLEGAR, 22, "flecha"));
+  boton.append(crearIcono(ICONOS_CADUCIDAD.gastar, 22), crear("span", "barra-gastar-texto", "Caduca antes"));
+  if (urgentes) {
+    boton.appendChild(crear("span", "barra-gastar-total", String(urgentes)));
+    boton.setAttribute("aria-label", "Caduca antes. " + urgentes + (urgentes === 1 ? " urgente" : " urgentes"));
+  }
+  boton.appendChild(crearIcono(ICONO_DESPLEGAR, 22, "flecha"));
   return boton;
 }
 
-function pintarTarjetasGastar(contenedor, urgentes) {
-  const visibles = ui.verTodasGastar ? urgentes.length : Math.min(urgentes.length, MAXIMO_TARJETAS);
+function pintarTarjetasGastar(contenedor, existencias) {
+  const visibles = ui.verTodasGastar ? existencias.length : Math.min(existencias.length, MAXIMO_TARJETAS);
   for (let i = 0; i < visibles; i++) {
-    contenedor.appendChild(crearTarjetaGastar(urgentes[i]));
+    contenedor.appendChild(crearTarjetaGastar(existencias[i]));
   }
-  if (urgentes.length > MAXIMO_TARJETAS) {
+  if (existencias.length > MAXIMO_TARJETAS) {
     const texto = ui.verTodasGastar ? "Ver menos" : "Ver todas";
     const boton = crearBoton("boton boton-borde boton-ancho", "alternarTodasGastar", undefined, texto);
     boton.dataset.foco = "alternarTodasGastar";
@@ -232,26 +289,25 @@ function crearBotonTarjeta(accion, producto, texto) {
   return boton;
 }
 
-/* El texto largo de lo caducado va al final para que la tarjeta no pase de dos filas */
-function ponerBotonCongelar(acciones, producto, nivel, mas) {
-  if (nivel === "caducado") {
-    acciones.appendChild(crearBotonTarjeta("congelar", producto, "Caducado: ¿congelar?"));
-  } else {
-    acciones.insertBefore(crearBotonTarjeta("congelar", producto, "Congelar"), mas);
-  }
+const TEXTOS_DE_CADUCIDAD = { tirar: "Tirar", gastado: "Gastado", congelar: "Congelar" };
+
+function crearBotonDeCaducidad(accion, producto, abierta) {
+  if (accion !== "mas") { return crearBotonTarjeta(accion, producto, TEXTOS_DE_CADUCIDAD[accion]); }
+  const mas = crearBotonTarjeta("alternarMas", producto, abierta ? "Menos" : "Más");
+  mas.setAttribute("aria-expanded", String(abierta));
+  return mas;
 }
 
 function crearTarjetaGastar(existencia) {
   const producto = productoPorId(existencia.productoId);
-  const nivel = nivelCaducidad(diasHasta(existencia.caduca));
+  const nivel = nivelDeExistencia(existencia);
   const tarjeta = crear("article", "tarjeta-gastar borde-" + nivel);
   const abierta = ui.tarjetaAbierta === producto.id;
   const acciones = crear("div", "tarjeta-acciones");
-  acciones.appendChild(crearBotonTarjeta("gastado", producto, "Gastado"));
-  const mas = crearBotonTarjeta("alternarMas", producto, abierta ? "Menos" : "Más");
-  mas.setAttribute("aria-expanded", String(abierta));
-  acciones.appendChild(mas);
-  if (producto.ubicacion === "nevera") { ponerBotonCongelar(acciones, producto, nivel, mas); }
+  const posibles = accionesDeCaducidad(producto, nivel);
+  for (let i = 0; i < posibles.length; i++) {
+    acciones.appendChild(crearBotonDeCaducidad(posibles[i], producto, abierta));
+  }
   tarjeta.append(crear("strong", "nombre", producto.nombre), crearPlazo(existencia.caduca, existencia.estimada), acciones);
   if (abierta) { tarjeta.appendChild(crearAccionesExtra(producto, existencia)); }
   return tarjeta;
@@ -303,24 +359,30 @@ function alternarFechaTarjeta() {
   renderizar();
 }
 
-/*
- * Aplica un cambio sobre una existencia, cierra las opciones de la tarjeta y ofrece Deshacer.
- * Con "ofrecerApuntar", el aviso permite apuntar lo que no esté ya en la lista.
- */
-function cambiarExistencia(valor, cambio, titulo, ofrecerApuntar) {
+/* Aplica un cambio sobre una existencia y cierra las opciones de la tarjeta: { copia, reposicion } */
+function aplicarEnExistencia(valor, cambio) {
   const copia = iniciarCambio();
   const reposicion = cambio(existenciaDe(valor));
   ui.tarjetaAbierta = null;
   ui.fechaAbierta = false;
   ui.otraFecha = false;
   terminarCambio();
-  const lineas = [productoPorId(valor).nombre];
-  if (reposicion) { lineas.push(textoReposicion(reposicion)); }
+  return { copia: copia, reposicion: reposicion };
+}
+
+/* El aviso siempre ofrece Deshacer. Con "ofrecerApuntar", también apuntar lo que no esté ya en la lista */
+function avisarDeExistencia(valor, hecho, titulo, lineas, ofrecerApuntar) {
+  if (hecho.reposicion) { lineas.push(textoReposicion(hecho.reposicion)); }
   const extras = [];
   if (ofrecerApuntar && !pendienteDeProducto(valor)) {
     extras.push(crearBoton("boton boton-borde boton-ancho", "apuntarGastado", valor, "Apuntar en la lista"));
   }
-  mostrarAviso(titulo, lineas, copia, extras);
+  mostrarAviso(titulo, lineas, hecho.copia, extras);
+}
+
+function cambiarExistencia(valor, cambio, titulo, ofrecerApuntar) {
+  const hecho = aplicarEnExistencia(valor, cambio);
+  avisarDeExistencia(valor, hecho, titulo, [productoPorId(valor).nombre], ofrecerApuntar);
 }
 
 /*
@@ -328,14 +390,34 @@ function cambiarExistencia(valor, cambio, titulo, ofrecerApuntar) {
  * gastar algo que iba a caducar no implica querer reponerlo, así que se ofrece en el aviso.
  */
 function gastado(valor) {
+  if (!existenciaDe(valor)) { renderizar(); return; }
   cambiarExistencia(valor, marcarAcabado, "Gastado", true);
+}
+
+/* "Tirados: Yogures (2)": con varias unidades se tiran todas */
+function textoDeTirado(producto, existencia) {
+  const cuantos = producto.cuenta && existencia.cantidad > 1 ? " (" + formatearNumero(existencia.cantidad) + ")" : "";
+  return "Tirados: " + producto.nombre + cuantos;
+}
+
+/* No es un gasto ni apunta nada por su cuenta, salvo la reposición de siempre */
+function tirar(valor) {
+  if (!existenciaDe(valor)) { renderizar(); return; }
+  const titulo = textoDeTirado(productoPorId(valor), existenciaDe(valor));
+  avisarDeExistencia(valor, aplicarEnExistencia(valor, tirarExistencia), titulo, [], true);
 }
 
 function apuntarGastado(valor) {
   anadirVarios("Apuntado en la lista", [pedidoDe(productoPorId(valor))]);
 }
 
+/* La pantalla puede ser vieja: lo que ya no se puede congelar se deja como está */
 function congelar(valor) {
+  if (!existenciaDe(valor)) { renderizar(); return; }
+  if (!sePuedeCongelar(existenciaDe(valor))) {
+    renderizar();
+    return;
+  }
   cambiarExistencia(valor, congelarExistencia, "Guardado en el congelador");
 }
 
@@ -377,6 +459,27 @@ function pintarCaducidadHoja() {
   pintarTextoCaducidadHoja();
   porId("hoja-chips").replaceChildren(crearChipsCaducidad("elegirCaducidadHoja", "", activo));
   if (activo === "otra") { porId("hoja-chips").appendChild(crearCampoFecha("hoja-fecha", borrador.caduca)); }
+  pintarUbicacionesHoja();
+}
+
+/* A lo caducado no se le ofrece el congelador, salvo que ya esté en él */
+function ubicacionesDeHoja() {
+  const borrador = ui.hoja;
+  const caducado = borrador.enCasa && Boolean(borrador.caduca) && diasHasta(borrador.caduca) < 0;
+  const posibles = [];
+  for (let i = 0; i < UBICACIONES.length; i++) {
+    const id = UBICACIONES[i].id;
+    if (!caducado || id !== "congelador" || borrador.ubicacionInicial === id) { posibles.push(UBICACIONES[i]); }
+  }
+  return posibles;
+}
+
+/* Se conserva lo elegido mientras siga siendo posible */
+function pintarUbicacionesHoja() {
+  const selector = porId("hoja-ubicacion");
+  const posibles = ubicacionesDeHoja();
+  const elegida = posicionPor(posibles, "id", selector.value) >= 0 ? selector.value : ui.hoja.ubicacionInicial;
+  crearOpciones(selector, posibles, elegida);
 }
 
 function pintarTextoCaducidadHoja() {
@@ -403,4 +506,5 @@ function alCambiarFechaHoja(evento) {
   ui.hoja.otraFecha = true;
   ponerCaducidadBorrador(evento.target.value);
   pintarTextoCaducidadHoja();
+  pintarUbicacionesHoja();
 }

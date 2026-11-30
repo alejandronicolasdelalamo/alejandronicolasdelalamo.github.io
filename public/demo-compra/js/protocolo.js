@@ -10,6 +10,33 @@ const MAXIMO_BYTES_LOTE = 60 * 1024;
 const MAXIMO_TEXTO_SERVIDOR = 140;
 const MAXIMO_ALIAS_SERVIDOR = 20;
 const PREFIJO_CORREGIDO = "corregido:";
+/* El ajuste con las tarjetas de los súper que tiene la familia */
+const ID_TARJETAS = "tarjetas";
+/* El ajuste con el presupuesto del mes de la familia, en céntimos */
+const ID_PRESUPUESTO = "presupuesto";
+/* El ajuste con los ids de las recetas favoritas de la familia */
+const ID_RECETAS_FAVORITAS = "recetas:favoritas";
+/* Las recetas que escribe la familia: su id es "fam-" y diez letras o cifras */
+const PREFIJO_RECETA_PROPIA = "fam-";
+const TIPOS_DE_RECETA_PROPIA = ["comida", "cena"];
+/* El menú de la semana: "plato:<día>:<comida|cena>", "semana:<lunes>" y las preferencias de la familia */
+const PREFIJO_PLATO = "plato:";
+const PREFIJO_SEMANA = "semana:";
+const ID_PREFERENCIAS_DE_RECETAS = "recetas:prefs";
+/* "equiv:<cadena>.<sku>": lo que la familia ha dicho que no es lo mismo que ese producto */
+const PREFIJO_EQUIVALENCIAS = "equiv:";
+/* "hecho:<fecha>:<comida|receta>": si se cocinó y el gasto que se apuntó */
+const PREFIJO_HECHO = "hecho:";
+/* "coleccion:<slug>": una colección de recetas de la familia; "voto:<usuario>": lo que le gusta a cada uno */
+const PREFIJO_COLECCION = "coleccion:";
+const PREFIJO_VOTO = "voto:";
+/* Los ajustes de recetas que se reconocen por cómo empieza su id */
+const PREFIJOS_DE_AJUSTE_DE_RECETAS = [
+  PREFIJO_SEMANA, PREFIJO_EQUIVALENCIAS, PREFIJO_HECHO, PREFIJO_COLECCION, PREFIJO_VOTO
+];
+/* En la app van en su propia lista y en el servidor son un ajuste con ese id */
+const AJUSTES_PROPIOS = [ID_TARJETAS, ID_PRESUPUESTO, ID_RECETAS_FAVORITAS];
+const TIPOS_QUE_SON_AJUSTES = AJUSTES_PROPIOS.concat("plato", "ajusteReceta");
 /* La clave de estas entidades también es un campo obligatorio en el servidor */
 const CLAVE_COMO_CAMPO = { existencia: "productoId", tienda: "nombre" };
 /* Las fotos propias no caben en el servidor: se quedan en el móvil que las hizo */
@@ -53,7 +80,9 @@ function operacionPoner(tipo, id, campos) {
 function grupoDeAlta(tipo, id, entidad) {
   const campos = camposDeServidor(tipo, entidad);
   const contador = CAMPOS_CONTADOR[tipo];
-  if (!contador || !(campos[contador] > 0)) { return [operacionPoner(tipo, id, campos)]; }
+  /* Lo que se apunta solo lo pueden apuntar dos móviles a la vez: la cantidad va fija para que no se sume */
+  const apuntadoSolo = tipo === "pendiente" && entidad.origen === "auto";
+  if (apuntadoSolo || !contador || !(campos[contador] > 0)) { return [operacionPoner(tipo, id, campos)]; }
   const suma = operacionSumar(tipo, id, contador, campos[contador]);
   delete campos[contador];
   return [operacionPoner(tipo, id, campos), suma];
@@ -104,11 +133,19 @@ function grupoDeEntidad(tocada, deshaciendo) {
   return grupoDeAlta(tipo, tocada.id, tocada.despues);
 }
 
+/* Las tarjetas, el presupuesto y lo de las recetas son para el servidor un ajuste más */
+function conTipoDeServidor(operaciones) {
+  for (let i = 0; i < operaciones.length; i++) {
+    if (TIPOS_QUE_SON_AJUSTES.includes(operaciones[i].tipo)) { operaciones[i].tipo = "ajuste"; }
+  }
+  return operaciones;
+}
+
 /* Las operaciones de cada entidad tocada, juntas: un grupo nunca se parte entre dos lotes */
 function gruposDeEnvio(tocadas, deshaciendo) {
   const grupos = [];
   for (let i = 0; i < tocadas.length; i++) {
-    const grupo = grupoDeEntidad(tocadas[i], deshaciendo);
+    const grupo = conTipoDeServidor(grupoDeEntidad(tocadas[i], deshaciendo));
     if (grupo.length > 0) { grupos.push(grupo); }
   }
   return grupos;
@@ -151,7 +188,16 @@ function camposDePartida(tipo) {
     compra: { ticket: null },
     salida: { inicio: new Date(0).toISOString(), respuestas: {}, vistos: [] },
     plantilla: { pasos: [] },
-    tienda: { ordenSecciones: tiendasPorDefecto()[0].ordenSecciones }
+    tienda: { ordenSecciones: tiendasPorDefecto()[0].ordenSecciones },
+    precio: {
+      localidad: null, cantidad: null, formato: null, contenido: null, ean: null, promocion: false,
+      precioNormal: null, fechaNormal: null, autor: null
+    },
+    oferta: {
+      productoId: null, precio: null, precioAntes: null, condicion: null, contenido: null, desde: null,
+      autor: null, creada: null
+    },
+    receta: { raciones: null, ingredientes: [], pasos: [], completa: false, autor: null, creada: null }
   };
   return partida[tipo] || {};
 }
@@ -167,10 +213,26 @@ function entidadDesdeServidor(definicion, id, campos, anterior) {
   return entidad;
 }
 
-/* De los ajustes, la app solo usa las correcciones; los tipos que no conoce se ignoran */
+function esAjusteDeRecetas(id) {
+  for (let i = 0; i < PREFIJOS_DE_AJUSTE_DE_RECETAS.length; i++) {
+    if (id.startsWith(PREFIJOS_DE_AJUSTE_DE_RECETAS[i])) { return true; }
+  }
+  return id === ID_PREFERENCIAS_DE_RECETAS;
+}
+
+/* A qué lista de la app va un ajuste, según su id; null si esta versión no lo conoce */
+function tipoDeAjuste(id) {
+  if (AJUSTES_PROPIOS.includes(id)) { return id; }
+  if (id.startsWith(PREFIJO_PLATO)) { return "plato"; }
+  if (esAjusteDeRecetas(id)) { return "ajusteReceta"; }
+  return id.startsWith(PREFIJO_CORREGIDO) ? "ajuste" : null;
+}
+
+/* De los ajustes, la app solo usa las correcciones y los suyos propios; lo que no conoce se ignora */
 function definicionDeRecibida(recibida) {
-  if (recibida.tipo === "ajuste" && !recibida.id.startsWith(PREFIJO_CORREGIDO)) { return undefined; }
-  return definicionDeTipo(recibida.tipo);
+  if (recibida.tipo !== "ajuste") { return definicionDeTipo(recibida.tipo); }
+  const tipo = tipoDeAjuste(recibida.id);
+  return tipo === null ? undefined : definicionDeTipo(tipo);
 }
 
 /* Sustituye o quita en "estado" cada entidad recibida del servidor */
@@ -221,7 +283,10 @@ function ordenarTiendas(tiendas) {
   const completas = tiendasPorDefecto();
   for (let i = 0; i < completas.length; i++) {
     const posicion = posicionPor(tiendas, "nombre", completas[i].nombre);
-    if (posicion >= 0 && tiendaValida(tiendas[posicion])) { completas[i] = tiendas[posicion]; }
+    if (posicion >= 0 && tiendaValida(tiendas[posicion])) {
+      completas[i] = tiendas[posicion];
+      completarSecciones(completas[i]);
+    }
   }
   return completas;
 }
@@ -273,5 +338,14 @@ function depurar(estado) {
   estado.salidas = quedarseCon(estado.salidas, salidaValida);
   estado.plantillas = quedarseCon(estado.plantillas, plantillaValida, productos);
   estado.corregidos = quedarseCon(estado.corregidos, correccionValida, productos);
+  estado.precios = quedarseCon(estado.precios, precioValido, productos);
+  estado.ofertas = quedarseCon(estado.ofertas, ofertaValida);
+  estado.intereses = quedarseCon(estado.intereses, interesValido);
+  estado.tarjetas = quedarseCon(estado.tarjetas, tarjetasValidas);
+  estado.presupuesto = quedarseCon(estado.presupuesto, presupuestoValido);
+  estado.recetasFavoritas = quedarseCon(estado.recetasFavoritas, listaDeTextosValida);
+  estado.platos = quedarseCon(estado.platos, listaDeTextosValida);
+  estado.ajustesRecetas = quedarseCon(estado.ajustesRecetas, listaDeTextosValida);
+  estado.recetasPropias = quedarseCon(estado.recetasPropias, recetaPropiaValida);
   estado.tiendas = ordenarTiendas(estado.tiendas);
 }

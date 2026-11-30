@@ -10,12 +10,24 @@ const TIPOS_ENTIDAD = [
   { tipo: "salida", lista: "salidas", clave: "id" },
   { tipo: "plantilla", lista: "plantillas", clave: "id" },
   { tipo: "tienda", lista: "tiendas", clave: "nombre" },
-  { tipo: "ajuste", lista: "corregidos", clave: "id" }
+  { tipo: "precio", lista: "precios", clave: "id" },
+  { tipo: "oferta", lista: "ofertas", clave: "id" },
+  { tipo: "ajuste", lista: "corregidos", clave: "id" },
+  { tipo: "interes", lista: "intereses", clave: "id" },
+  /* Las recetas que escribe la familia (ver recetas-propias.js) */
+  { tipo: "receta", lista: "recetasPropias", clave: "id" },
+  /* En el servidor son ajustes con ese mismo id (los traduce protocolo.js) */
+  { tipo: "tarjetas", lista: "tarjetas", clave: "id" },
+  { tipo: "presupuesto", lista: "presupuesto", clave: "id" },
+  { tipo: "recetas:favoritas", lista: "recetasFavoritas", clave: "id" },
+  /* El menú de la semana: un plato por hueco, y lo de cada semana y las preferencias */
+  { tipo: "plato", lista: "platos", clave: "id" },
+  { tipo: "ajusteReceta", lista: "ajustesRecetas", clave: "id" }
 ];
 /* Los contadores viajan como sumas para que dos cambios a la vez no se pisen */
 const CAMPOS_CONTADOR = { existencia: "cantidad", pendiente: "cantidad" };
 /* Un null en estos campos significa que el campo desaparece; en los demás, null es un valor */
-const CAMPOS_OPCIONALES = ["salidaId", "autorPrevio", "origen"];
+const CAMPOS_OPCIONALES = ["salidaId", "autorPrevio", "origen", "tirado"];
 /* Marcas de la pantalla que no forman parte de ningún cambio */
 const CAMPOS_LOCALES = ["sinEnviar"];
 

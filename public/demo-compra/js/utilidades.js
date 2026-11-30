@@ -30,8 +30,30 @@ function marcarError(campo, errorId, hayError) {
   }
 }
 
+/* Formularios cuyo error es un mensaje aparte, sin ir enlazado a un campo */
+const ERRORES_DE_FORMULARIO = { "oferta-formulario": "oferta-error", "precio-formulario": "precio-error" };
+
+/* Un error deja de verse en cuanto se corrige: no espera a que se vuelva a pulsar el botón */
+function quitarErrorAlEscribir(evento) {
+  const campo = evento.target;
+  if (campo.getAttribute("aria-invalid") === "true") {
+    const errorId = campo.getAttribute("aria-describedby");
+    if (errorId) {
+      marcarError(campo, errorId, false);
+    } else {
+      campo.setAttribute("aria-invalid", "false");
+    }
+  }
+  if (campo.form && Object.hasOwn(ERRORES_DE_FORMULARIO, campo.form.id)) {
+    porId(ERRORES_DE_FORMULARIO[campo.form.id]).hidden = true;
+  }
+}
+
+/* En el modo compra sin pendientes no hay cabecera: el foco va al botón de volver */
 function enfocarEncabezado() {
-  porId(ui.enCompra ? "compra-tienda" : "titulo").focus({ preventScroll: true });
+  let destino = porId("titulo");
+  if (ui.enCompra) { destino = porId(porId("compra-cabecera").hidden ? "boton-volver-lista" : "compra-tienda"); }
+  destino.focus({ preventScroll: true });
 }
 
 /* El aviso encoge la zona principal y podría dejar fuera lo que tiene el foco */
@@ -73,6 +95,14 @@ function crearEtiqueta(clase, icono, texto) {
   const etiqueta = crear("span", "etiqueta " + clase);
   etiqueta.append(crearIcono(icono, 18), texto);
   return etiqueta;
+}
+
+/* Una pantalla sin nada: qué pasa y, si lo hay, qué se puede hacer */
+function crearEstadoVacio(icono, titulo, texto, boton) {
+  const estado = crear("div", "estado-vacio");
+  estado.append(crearIcono(icono, 44), crear("h2", "", titulo), crear("p", "", texto));
+  if (boton) { estado.appendChild(boton); }
+  return estado;
 }
 
 /* Casilla redondeada con la marca, usada en todos los elementos marcables */
@@ -193,11 +223,6 @@ function crearFicha(accion, valor, texto, pulsada) {
   return ficha;
 }
 
-function crearCartel(elemento, icono, nombre, total) {
-  elemento.append(crearIcono(icono, 28), crear("span", "cartel-nombre", nombre), crear("span", "cartel-total", String(total)));
-  return elemento;
-}
-
 /* La dirección llega de fuera: solo valen las imágenes de Open Food Facts */
 const PATRON_FOTO_OFF = /^https:\/\/images\.openfoodfacts\.org\/images\/products\/[A-Za-z0-9_./-]+$/;
 const MAXIMA_DIRECCION_FOTO = 300;
@@ -208,12 +233,13 @@ function esUrlDeOpenFoodFacts(url) {
 
 /* Si no hay foto propia y sí una de Open Food Facts que sirva */
 function usaFotoDeFuera(producto) {
-  return !producto.imagen && Boolean(producto.fotoFuente) && esUrlDeOpenFoodFacts(producto.fotoFuente.url);
+  return !fotoNuestra(producto) && Boolean(producto.fotoFuente) && esUrlDeOpenFoodFacts(producto.fotoFuente.url);
 }
 
 /* La propia manda sobre la de Open Food Facts; null: se pinta el dibujo */
 function fotoDe(producto) {
-  if (producto.imagen) { return producto.imagen; }
+  const nuestra = fotoNuestra(producto);
+  if (nuestra) { return nuestra; }
   return usaFotoDeFuera(producto) ? producto.fotoFuente.url : null;
 }
 
@@ -222,6 +248,8 @@ function crearFoto(direccion, clase, crearSustituto) {
   const foto = crear("img", clase);
   function alFallar() { foto.replaceWith(crearSustituto()); }
   foto.addEventListener("error", alFallar);
+  /* Antes de la dirección: a quien sirve las fotos de fuera no se le dice desde dónde se piden */
+  foto.referrerPolicy = "no-referrer";
   foto.src = direccion;
   foto.alt = "";
   return foto;

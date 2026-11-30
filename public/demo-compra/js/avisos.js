@@ -3,9 +3,11 @@
 
 const CLAVE_AVISOS = "listaCompra.avisos";
 const MENSAJE_AVISO_PULSADO = "aviso-pulsado";
-const TIPOS_DE_AVISO = ["salidas", "encargos", "lista", "reposicion"];
+const TIPOS_DE_AVISO = ["salidas", "encargos", "lista", "reposicion", "bajadas"];
+/* El único aviso que no lleva a la Lista: { valor de "?aviso=": pestaña } */
+const PESTANA_DE_CADA_AVISO = { bajadas: "ofertas" };
 const PREFERENCIAS_DE_PARTIDA = {
-  avisos: { salidas: true, encargos: true, lista: false, reposicion: false },
+  avisos: { salidas: true, encargos: true, lista: false, reposicion: false, bajadas: true },
   contenido: true
 };
 const AVISO_SIN_INSTALAR = "Para recibir avisos, añade la app a la pantalla de inicio.";
@@ -240,11 +242,32 @@ async function revisarSuscripcionAlArrancar() {
 }
 
 /* ---------- Al pulsar un aviso ---------- */
+/* La pestaña a la que lleva "?aviso=...", o null si no dice nada o no se conoce (sin DOM) */
+function pestanaDeAviso(consulta) {
+  const aviso = new URLSearchParams(consulta).get("aviso");
+  return Object.hasOwn(PESTANA_DE_CADA_AVISO, aviso) ? PESTANA_DE_CADA_AVISO[aviso] : null;
+}
+
+/* Al abrir la app desde un aviso. La dirección se limpia: al recargar no se vuelve a saltar */
+function abrirDondeDigaElAviso(consulta) {
+  const pestana = pestanaDeAviso(consulta);
+  if (!pestana) { return; }
+  history.replaceState(null, "", location.pathname);
+  cambiarPestana(pestana);
+}
+
+/* La consulta de la dirección del aviso; un service worker anterior no la manda */
+function consultaDeAvisoPulsado(direccion) {
+  const corte = typeof direccion === "string" ? direccion.indexOf("?") : -1;
+  return corte < 0 ? "" : direccion.slice(corte);
+}
+
 function alRecibirDelServiceWorker(evento) {
   if (!evento.data || evento.data.tipo !== MENSAJE_AVISO_PULSADO) { return; }
   if (ui.enCompra) { salirCompra(); }
-  cambiarPestana("lista");
+  cambiarPestana(pestanaDeAviso(consultaDeAvisoPulsado(evento.data.url)) || "lista");
   sincronizar();
+  cargarExterno();
 }
 
 function iniciarAvisos() {

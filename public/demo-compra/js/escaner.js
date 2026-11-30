@@ -429,8 +429,11 @@ async function leerFotoDeCodigo(archivo) {
   let codigo = null;
   try {
     const foto = await createImageBitmap(archivo);
-    codigo = await codigoDeFoto(detector, foto);
-    foto.close();
+    try {
+      codigo = await codigoDeFoto(detector, foto);
+    } finally {
+      foto.close();
+    }
   } catch (error) {
     if (turno === camara.turno) { ponerNotaEscaner("No se ha podido abrir esa foto. Prueba con otra."); }
     return;
@@ -512,6 +515,19 @@ async function buscarCodigoFuera(codigo) {
   }
 }
 
+/* Si lo conocido no tiene foto, se mira si Open Food Facts tiene la de ese código */
+async function conocidoDesdeEscaner(producto, codigo) {
+  const propuesta = propuestaDeProducto(producto, codigo);
+  if (!tieneFoto(producto) && estaSincronizado()) {
+    pintarResultadoEscaner([crear("p", "meta", "Buscando la foto…")]);
+    const turno = camara.turno;
+    propuesta.fotoFuente = await fotoFuenteDeCodigo(codigo);
+    /* Se ha cerrado o se está escaneando otro */
+    if (turno !== camara.turno) { return; }
+  }
+  confirmarDesdeEscaner(propuesta);
+}
+
 function procesarCodigo(leido) {
   pararCamara();
   const codigo = codigoNormalizado(leido);
@@ -519,7 +535,7 @@ function procesarCodigo(leido) {
   if (ui.escaner.modo === MODO_GASTAR) {
     gastarConCodigo(codigo, producto);
   } else if (producto) {
-    confirmarDesdeEscaner(propuestaDeProducto(producto, codigo));
+    conocidoDesdeEscaner(producto, codigo);
   } else {
     buscarCodigoFuera(codigo);
   }
@@ -554,7 +570,7 @@ function gastarUno(productoId) {
     return;
   }
   const copia = iniciarCambio();
-  existencia.estado = "poco";
+  ponerEstado(existencia, "poco");
   terminarCambio();
   mostrarAviso("Queda poco", [productoPorId(productoId).nombre], copia);
 }
@@ -584,7 +600,11 @@ function leerCodigo(codigo) {
   }
   const pedido = pedidoDe(producto);
   const botones = crear("div", "botonera");
-  botones.append(crearBoton("boton boton-primario", "confirmarCodigo", codigo, "Añadir a la lista"), crearBotonOtro());
+  botones.append(
+    crearBoton("boton boton-primario", "confirmarCodigo", codigo, "Añadir a la lista"),
+    crearBotonPrecioEscaneado("boton boton-borde", producto.id, codigo),
+    crearBotonOtro()
+  );
   pintarResultadoEscaner([
     crearMiniatura(producto.seccion, fotoDe(producto)),
     crear("h3", "", "Encontrado: " + producto.nombre),
@@ -596,7 +616,12 @@ function leerCodigo(codigo) {
 
 function confirmarCodigo(codigo) {
   cerrarHoja("escaner");
-  anadirVarios("Añadido a la lista", [pedidoDe(productoPorCodigo(codigo))]);
+  const producto = productoPorCodigo(codigo);
+  if (!producto) {
+    avisarDeQueYaNoEsta();
+    return;
+  }
+  anadirVarios("Añadido a la lista", [pedidoDe(producto)]);
 }
 
 /* La cámara no se queda encendida si la app pasa a segundo plano */

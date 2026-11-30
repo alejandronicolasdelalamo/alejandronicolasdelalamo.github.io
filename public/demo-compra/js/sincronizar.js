@@ -8,6 +8,8 @@ const CLAVE_SESION = "listaCompra.sesion";
 const CLAVE_COLA = "listaCompra.cola";
 const CLAVE_SINCRO = "listaCompra.sincro";
 const CLAVE_SOLO_LOCAL = "listaCompra.soloLocal";
+/* Las promos de las webs guardadas para verlas sin conexión (externo.js) */
+const CLAVE_EXTERNO = "externo-v1";
 /* Copia de lo que tenía el móvil antes de unirse a una familia que ya tenía datos */
 const CLAVE_ANTES_DE_UNIRSE = "listaCompra.antesDeUnirse";
 const ESPERA_ENVIO = 500;
@@ -45,6 +47,8 @@ const sincro = {
   /* Se ha pedido cambiar de usuario y no consta cómo ha acabado */
   usuarioPorConfirmar: false,
   sinRed: false,
+  /* La hora de la última respuesta del servidor (cabecera Date), o null si aún no se sabe */
+  horaServidor: null,
   fallos: 0,
   temporizador: 0
 };
@@ -55,6 +59,14 @@ class FalloDeApi extends Error {
     this.name = "FalloDeApi";
     /* 0: no se ha podido hablar con el servidor */
     this.estado = estado;
+  }
+}
+
+/* Llegó cuando ya no se usa la sesión con la que se pidió: no se hace nada con ella */
+class FalloDeSesionAnterior extends FalloDeApi {
+  constructor() {
+    super(0, "La sesión ha cambiado.");
+    this.name = "FalloDeSesionAnterior";
   }
 }
 
@@ -96,7 +108,7 @@ function leerObjetoGuardado(clave) {
 }
 
 function guardarCola() {
-  return escribirGuardado(CLAVE_COLA, JSON.stringify(sincro.cola));
+  return escribirConPrioridad(CLAVE_COLA, JSON.stringify(sincro.cola));
 }
 
 function guardarMarcas() {
@@ -127,6 +139,9 @@ function reiniciarSincronizacion() {
   sincro.atasco = null;
   sincro.hayOmitidos = false;
   sincro.usuarioPorConfirmar = false;
+  /* Se pasa por aquí al cerrar la sesión y al entrar en otra familia */
+  borrarGuardado(CLAVE_EXTERNO);
+  olvidarCatalogos();
   guardarCola();
   guardarApartados();
   guardarMarcas();
@@ -134,10 +149,18 @@ function reiniciarSincronizacion() {
 
 /* Tras el alta o el canje; devuelve false si el móvil no deja guardar la sesión */
 function guardarSesion(credencial, primero) {
-  const sesion = { token: credencial.token, usuario: credencial.usuario, dispositivoId: credencial.dispositivoId, primero: primero };
+  const sesion = {
+    token: credencial.token, usuario: credencial.usuario, dispositivoId: credencial.dispositivoId, primero: primero,
+    familia: familiaDeCredencial(credencial)
+  };
+  if (esListaDeMiembros(credencial.miembros)) { sesion.miembros = credencial.miembros; }
+  /* Con el código de familia se entra como el primer miembro y después se pregunta quién es */
+  if (credencial.elegir === true) { sesion.elegir = true; }
   reiniciarSincronizacion();
   borrarGuardado(CLAVE_SOLO_LOCAL);
-  return escribirGuardado(CLAVE_SESION, JSON.stringify(sesion));
+  const guardada = escribirGuardado(CLAVE_SESION, JSON.stringify(sesion));
+  if (guardada) { borrarGuardado(CLAVE_FAMILIA_DE_LOS_DATOS); }
+  return guardada;
 }
 
 function elegirSoloEsteMovil() {
@@ -153,6 +176,9 @@ function perderAcceso() {
   confirmarCambios();
   clearTimeout(sincro.temporizador);
   const sinEnviar = conservarSinEnviar(sincro.sesion.usuario);
+  recordarFamiliaDeLosDatos(familiaDeSesion());
+  /* En modo local solo se puede elegir entre los cuatro de siempre */
+  if (!USUARIOS.includes(ui.usuario)) { ui.usuario = USUARIOS[0]; }
   sincro.sesion = null;
   borrarGuardado(CLAVE_SESION);
   reiniciarSincronizacion();
@@ -235,9 +261,19 @@ function publicarDeshacer(cambio, frase) {
 }
 
 /* ---------- Red ---------- */
-function opcionesDePeticion(metodo, senal) {
+function tokenDeSesion() {
+  return estaSincronizado() ? sincro.sesion.token : null;
+}
+
+function exigirMismaSesion(token) {
+  if (tokenDeSesion() !== token) { throw new FalloDeSesionAnterior(); }
+}
+
+/* "otroToken" sustituye al de la sesión */
+function opcionesDePeticion(metodo, senal, otroToken) {
   const opciones = { method: metodo, headers: {}, cache: "no-store" };
-  if (estaSincronizado()) { opciones.headers.Authorization = "Bearer " + sincro.sesion.token; }
+  const token = otroToken || tokenDeSesion();
+  if (token) { opciones.headers.Authorization = "Bearer " + token; }
   if (senal) {
     opciones.signal = senal;
   } else if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
@@ -250,9 +286,15 @@ function falloDeRespuesta(estado, contenido) {
   return new FalloDeApi(estado, (contenido && contenido.error) || "El servidor no responde.");
 }
 
+function anotarHoraDelServidor(respuesta) {
+  const hora = Date.parse(respuesta.headers.get("Date"));
+  if (!Number.isNaN(hora)) { sincro.horaServidor = hora; }
+}
+
 /* Con "senal", quien llama decide cuánto esperar y puede cancelar */
-async function pedirApi(metodo, ruta, cuerpo, senal) {
-  const opciones = opcionesDePeticion(metodo, senal);
+async function pedirApi(metodo, ruta, cuerpo, senal, otroToken) {
+  const pedidaCon = tokenDeSesion();
+  const opciones = opcionesDePeticion(metodo, senal, otroToken);
   if (cuerpo !== undefined) {
     opciones.headers["Content-Type"] = "application/json";
     opciones.body = JSON.stringify(cuerpo);
@@ -261,16 +303,20 @@ async function pedirApi(metodo, ruta, cuerpo, senal) {
   let contenido = null;
   try {
     respuesta = await fetch(ruta, opciones);
+    anotarHoraDelServidor(respuesta);
     contenido = await respuesta.json();
   } catch (error) {
+    exigirMismaSesion(pedidaCon);
     if (!respuesta || respuesta.ok) { throw new FalloDeApi(0, AVISO_SIN_CONEXION); }
   }
+  exigirMismaSesion(pedidaCon);
   if (!respuesta.ok) { throw falloDeRespuesta(respuesta.status, contenido); }
   return contenido;
 }
 
 /* Descarga un archivo tal como lo manda el servidor; los errores llegan como JSON */
 async function pedirArchivoApi(ruta) {
+  const pedidaCon = tokenDeSesion();
   let respuesta = null;
   let contenido = null;
   try {
@@ -279,12 +325,13 @@ async function pedirArchivoApi(ruta) {
   } catch (error) {
     if (!respuesta || respuesta.ok) { throw new FalloDeApi(0, AVISO_SIN_CONEXION); }
   }
+  exigirMismaSesion(pedidaCon);
   if (!respuesta.ok) { throw falloDeRespuesta(respuesta.status, contenido); }
   return contenido;
 }
 
 function avisarConflictoDeDeshacer(conflictos) {
-  const quien = conflictos[0].quien || "otra persona";
+  const quien = conflictos[0].quien ? nombreDe(conflictos[0].quien) : "otra persona";
   avisarDeSincronizacion("No se puede deshacer: " + quien + " lo cambió",
     conflictos.length > 1 ? ["Lo demás sí se ha deshecho."] : []);
 }
@@ -341,7 +388,7 @@ function conservarFotos(nuevos) {
 function conservarLoNoEnviado(nuevos, sinEnviar) {
   const operaciones = Array.from(sinEnviar.values());
   for (let i = 0; i < operaciones.length; i++) {
-    const definicion = definicionDeTipo(operaciones[i].tipo);
+    const definicion = definicionDeRecibida(operaciones[i]);
     if (!definicion) { continue; }
     const lista = nuevos[definicion.lista];
     const posicion = posicionPor(lista, definicion.clave, operaciones[i].id);
@@ -374,6 +421,7 @@ async function traerEstado() {
   confirmarCambios();
   adoptarUsuario(estado.usuario);
   adoptarEstado(estado);
+  anotarFotosHasta(estado.fotosHasta);
 }
 
 function sinLoNoEnviado(cambios) {
@@ -412,6 +460,7 @@ async function recibirNovedades() {
     adoptar(nuevos);
   }
   guardarMarcas();
+  anotarFotosHasta(pagina.fotosHasta);
 }
 
 /* El primer móvil sube lo que ya tenga: fuera de la demostración nunca hay datos de ejemplo */
@@ -435,6 +484,7 @@ async function cargarEstadoInicial() {
   }
   sincro.iniciado = true;
   guardarMarcas();
+  anotarFotosHasta(estado.fotosHasta);
   alQuedarListo();
 }
 
@@ -450,6 +500,11 @@ async function pasoDeSincronizacion() {
     return;
   }
   await recibirNovedades();
+  /* Solo con todo al día se sabe qué ofertas viejas y qué salidas siguen ahí */
+  if (sincro.cola.length === 0 && !sincro.hayOmitidos) {
+    limpiarOfertasViejas();
+    ponerSalidasAlDia();
+  }
   /* Algo se ha hecho mientras se recibía */
   if (sincro.cola.length > 0) { sincro.otraVez = true; }
 }
@@ -459,7 +514,7 @@ async function pasoDeSincronizacion() {
  * de ese lote y no una caída del servidor: solo entonces cuenta para trocearlo o apartarlo.
  */
 async function atenderEnvioFallido(error) {
-  if (error.estado === 401) { throw error; }
+  if (error.estado === 401 || error instanceof FalloDeSesionAnterior) { throw error; }
   const lote = sincro.cola[0];
   await recibirNovedades();
   if (!tratarAtasco(lote, error)) { throw error; }
@@ -467,6 +522,7 @@ async function atenderEnvioFallido(error) {
 }
 
 function anotarFallo(error) {
+  if (error instanceof FalloDeSesionAnterior) { return; }
   if (error.estado === 401) {
     perderAcceso();
     return;
@@ -497,6 +553,8 @@ async function hacerCiclo() {
     } while (sincro.otraVez);
     sincro.fallos = 0;
     sincro.sinRed = false;
+    /* Las fotos van después de los cambios, y sin hacerlos esperar */
+    if (sincro.cola.length === 0) { sincronizarFotos(); }
   } catch (error) {
     anotarFallo(error);
   } finally {
@@ -523,6 +581,9 @@ function programarSiguiente() {
 
 function alCambiarVisibilidad() {
   if (document.visibilityState === "visible") {
+    /* En familia las salidas se ponen al día al sincronizar, cuando se sabe cómo están */
+    if (!estaSincronizado()) { ponerSalidasAlDia(); }
+    refrescarMiembros();
     sincronizar();
   } else if (sincro.cola.length === 0) {
     clearTimeout(sincro.temporizador);

@@ -4,7 +4,10 @@
 const MAXIMO_LINEAS_TIQUE = 200;
 const MAXIMO_TEXTO_LINEA = 80;
 const MAXIMO_IMPORTE = 100000;
-const MAXIMOS_PRECIOS = 20;
+const MAXIMO_FORMATO_LEIDO = 20;
+const UNIDAD_PACK = "pack";
+/* La respuesta a "¿es la misma compra que apuntasteis desde la receta?" */
+const MISMA_COMPRA = "si";
 /* Diferencia admitida entre el total leído y la suma de las líneas */
 const TOLERANCIA_TIQUE = 0.02;
 /* Con menos letras, un principio de palabra podría ser cualquier cosa */
@@ -13,6 +16,8 @@ const UNIDADES_DE_TIQUE = ["ud", "kg", "litro"];
 /* Totales e impuestos: ni son productos ni suman */
 const PATRON_RESUMEN = /^(sub)?total\b|^importe\b|^iva\b|\biva\s*\d|^base imponible|^cuota\b|^entregado\b|^cambio\b|^a devolver|^tarjeta\b|^efectivo\b/;
 const PATRON_DESCUENTO = /\bdto\b|\bdcto\b|\bdescuento|\bcupon/;
+/* Un descuento de toda la compra no es de ningún artículo */
+const PATRON_DESCUENTO_GENERAL = /cliente|\bclub|\bcupon|\btotal|\bvales?\b/;
 /* La bolsa de la caja se paga pero no se guarda; las de basura sí son un producto */
 const PATRON_BOLSA = /^(\d+\s+)?bolsas?\b(?!.*basura)/;
 /* Se pagan pero no van a Casa */
@@ -158,6 +163,13 @@ function crearLineaDeRevision(texto, leida) {
     unidadLeida: unidad,
     unidad: unidadDeLinea(producto, unidad),
     importe: numeroSeguro(leida.importe, MAXIMO_IMPORTE),
+    precioUnidad: numeroSeguro(leida.precioUnidad, MAXIMO_IMPORTE),
+    formato: textoSeguro(leida.formato, MAXIMO_FORMATO_LEIDO) || null,
+    promocion: leida.oferta === true,
+    descuento: 0,
+    /* null: se propone solo; si no, lo escrito en la revisión */
+    contenidoEscrito: null,
+    guardarPrecio: producto !== null && leida.importe > 0,
     dudosa: producto === null,
     incluir: producto !== null,
     aCasa: !PATRON_NO_VA_A_CASA.test(normalizar(texto))
@@ -173,15 +185,23 @@ function tiendaDeTique(texto) {
   return "Otros";
 }
 
-/* Admite 2026-11-27 y 27/11/2026; si no es una fecha que exista, devuelve null */
+/* Admite 2026-11-27, 27/11/2026 y 27/11/26; si no es una fecha que exista, devuelve null */
 function fechaDeTique(texto) {
   const limpio = textoSeguro(texto, MAXIMO_TEXTO_LINEA);
   const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(limpio);
-  const local = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(limpio);
+  const local = /(?:^|\D)(\d{1,2})([\/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/.exec(limpio);
   if (!iso && !local) { return null; }
-  const partes = iso ? [iso[1], iso[2], iso[3]] : [local[3], local[2], local[1]];
+  const anio = local && local[4].length === 2 ? "20" + local[4] : local && local[4];
+  const partes = iso ? [iso[1], iso[2], iso[3]] : [anio, local[3], local[1]];
   const fecha = partes[0] + "-" + partes[1].padStart(2, "0") + "-" + partes[2].padStart(2, "0");
   return textoDeFecha(fechaDeTexto(fecha)) === fecha ? fecha : null;
+}
+
+/* Un descuento que sigue a un artículo es suyo: lo deja en promoción y con su precio rebajado */
+function aplicarDescuento(linea, resta) {
+  if (!linea || linea.importe === null || !(resta > 0) || resta >= linea.importe - linea.descuento) { return; }
+  linea.descuento = redondear(linea.descuento + resta);
+  linea.promocion = true;
 }
 
 /* Respuesta de /api/ia/tique (o del texto pegado) convertida en algo que se puede revisar */
@@ -191,18 +211,29 @@ function crearRevision(respuesta) {
     tienda: tiendaDeTique(respuesta.tienda),
     fecha: fechaDeTique(respuesta.fecha) || textoDeFecha(HOY),
     total: numeroSeguro(respuesta.total, MAXIMO_IMPORTE),
-    ajustes: 0, lineas: [], noQuitar: {}, incompleto: respuesta.incompleto === true
+    ajustes: 0, lineas: [], noQuitar: {}, incompleto: respuesta.incompleto === true,
+    /* null: la última escrita en ese súper */
+    localidad: null
   };
+  /* El artículo al que se aplicaría un descuento: el de justo antes */
+  let anterior = null;
   for (let i = 0; i < leidas.length; i++) {
     const leida = leidas[i] || {};
     const texto = textoSeguro(leida.texto, MAXIMO_TEXTO_LINEA);
     if (!texto) { continue; }
     const importe = Number.isFinite(leida.importe) ? leida.importe : 0;
     const tipo = tipoDeLinea(texto, importe);
-    if (tipo === "ajuste") {
-      revision.ajustes = redondear(revision.ajustes + importeDeAjuste(texto, importe));
-    } else if (tipo === "producto") {
-      revision.lineas.push(crearLineaDeRevision(texto, leida));
+    if (tipo === "producto") {
+      anterior = crearLineaDeRevision(texto, leida);
+      revision.lineas.push(anterior);
+      continue;
+    }
+    const ajuste = tipo === "ajuste" ? importeDeAjuste(texto, importe) : 0;
+    revision.ajustes = redondear(revision.ajustes + ajuste);
+    if (ajuste < 0 && !PATRON_DESCUENTO_GENERAL.test(normalizar(texto))) {
+      aplicarDescuento(anterior, -ajuste);
+    } else {
+      anterior = null;
     }
   }
   return revision;
@@ -339,13 +370,67 @@ function aprenderAliasDeTique(producto, texto) {
   producto.alias = anteriores.concat(texto).slice(-MAXIMO_ALIAS);
 }
 
-/* El precio por unidad solo se guarda si es de la unidad habitual */
-function recordarPrecio(producto, linea, tienda) {
-  if (linea.importe === null || linea.unidad !== producto.unidad) { return; }
-  if (producto.precios[tienda] === undefined && Object.keys(producto.precios).length >= MAXIMOS_PRECIOS) { return; }
-  const precios = Object.assign({}, producto.precios);
-  precios[tienda] = Math.round(linea.importe / linea.cantidad * 100) / 100;
-  producto.precios = precios;
+/* ---------- Precios del tique ---------- */
+/*
+ * Precio de una unidad de venta: lo pagado entre la cantidad. El impreso (€/kg, €/l o €/ud) solo vale si
+ * habla de la misma unidad, es decir, si multiplicado por la cantidad da lo pagado: el €/l de un pack no vale.
+ */
+function precioDeLineaDeTique(linea) {
+  const pagado = linea.importe - linea.descuento;
+  if (!(pagado > 0) || !(linea.cantidad > 0)) { return null; }
+  const valeElImpreso = linea.precioUnidad !== null && linea.unidad === linea.unidadLeida &&
+    Math.abs(linea.precioUnidad * linea.cantidad - pagado) <= TOLERANCIA_TIQUE + 1e-9;
+  return redondearCentimos(valeElImpreso ? linea.precioUnidad : pagado / linea.cantidad);
+}
+
+/* Lo escrito en la revisión; si no, lo que diga el tique y, si calla, lo que se sabía de ese súper */
+function contenidoDeLineaDeTique(linea, producto, tienda) {
+  if (vendidoPorMedida(linea.unidad)) { return null; }
+  if (linea.contenidoEscrito !== null) { return leerContenido(linea.contenidoEscrito); }
+  /* De un pack solo vale lo que diga cuántos trae: el tamaño suelto no es el del pack */
+  if (linea.unidad === UNIDAD_PACK) {
+    return leerContenidoDePack(linea.formato) || leerContenidoDePack(linea.original);
+  }
+  const leido = leerContenido(linea.formato) || leerContenido(linea.original);
+  if (leido || !producto) { return leido; }
+  const sabido = buscarPorId(datos.precios, idPrecio(producto.id, tienda));
+  return sabido && sabido.unidad === linea.unidad ? sabido.contenido : null;
+}
+
+function localidadDeRevision(revision) {
+  return revision.localidad === null ? ultimaLocalidad(revision.tienda) : revision.localidad;
+}
+
+/* Si al guardar esta línea quedará anotado su precio */
+function daPrecio(linea, producto, revision) {
+  const precio = precioDeLineaDeTique(linea);
+  if (!sePuedeGuardar(linea) || !linea.guardarPrecio || precio === null || !sePuedeAnotar(precio, revision.fecha)) {
+    return false;
+  }
+  const sabido = producto ? buscarPorId(datos.precios, idPrecio(producto.id, revision.tienda)) : null;
+  return !sabido || sabido.fecha <= revision.fecha;
+}
+
+/* Cuántos precios se guardarán: uno por producto, aunque salga en varias líneas */
+function totalDePreciosDeTique(revision) {
+  const productos = new Set();
+  for (let i = 0; i < revision.lineas.length; i++) {
+    const producto = productoDeLinea(revision.lineas[i]) || null;
+    if (daPrecio(revision.lineas[i], producto, revision)) {
+      productos.add(producto ? producto.id : sinPlural(revision.lineas[i].nombre.trim()));
+    }
+  }
+  return productos.size;
+}
+
+function recordarPrecio(producto, linea, revision, localidad) {
+  if (!linea.guardarPrecio || precioDeLineaDeTique(linea) === null) { return; }
+  anotarPrecio({
+    productoId: producto.id, tienda: revision.tienda, precio: precioDeLineaDeTique(linea), unidad: linea.unidad,
+    fecha: revision.fecha, origen: ORIGEN_TIQUE, localidad: localidad, cantidad: linea.cantidad,
+    formato: linea.formato, contenido: contenidoDeLineaDeTique(linea, producto, revision.tienda),
+    promocion: linea.promocion
+  });
 }
 
 function crearLineaDeCompra(producto, linea) {
@@ -359,12 +444,14 @@ function anotarProductosDeTique(revision) {
   const lineas = lineasParaGuardar(revision);
   const compradas = [];
   const paraCasa = [];
+  const localidad = localidadDeRevision(revision);
   for (let i = 0; i < lineas.length; i++) {
     const linea = lineas[i];
     const producto = productoDeLinea(linea) || obtenerProducto(conMayuscula(linea.nombre.trim()), linea.unidad);
     aprenderAliasDeTique(producto, linea.original);
-    producto.tiendaHabitual = revision.tienda;
-    recordarPrecio(producto, linea, revision.tienda);
+    /* "Otros" es no saber dónde: no cambia dónde se suele comprar */
+    if (revision.tienda !== "Otros") { producto.tiendaHabitual = revision.tienda; }
+    recordarPrecio(producto, linea, revision, localidad);
     const comprada = crearLineaDeCompra(producto, linea);
     compradas.push(comprada);
     if (linea.aCasa) {
@@ -400,16 +487,28 @@ function fechaDeCompra(fecha) {
   return dia.toISOString();
 }
 
+function idsDeProductos(lineas) {
+  const ids = [];
+  for (let i = 0; i < lineas.length; i++) {
+    ids.push(lineas[i].productoId);
+  }
+  return ids;
+}
+
 /* Todo en un solo cambio. Devuelve null si no hay nada que guardar */
 function guardarTique(revision) {
   if (lineasParaGuardar(revision).length === 0) { return null; }
   const marcados = pendientesDeRevision(revision);
   const copia = iniciarCambio();
   const anotados = anotarProductosDeTique(revision);
-  insertarCompra({
+  const compra = {
     id: nuevoId(), fecha: fechaDeCompra(revision.fecha), tienda: revision.tienda, quien: ui.usuario,
     ticket: ticketDeRevision(revision), lineas: anotados.compradas
-  });
+  };
+  if (revision.mismaCompra === MISMA_COMPRA) {
+    sustituirGastosDeReceta(gastosDeRecetaDe(revision.fecha, revision.tienda), compra.id);
+  }
+  insertarCompra(compra);
   let quitados = 0;
   for (let i = 0; i < marcados.length; i++) {
     if (revision.noQuitar[marcados[i].id]) { continue; }
@@ -418,5 +517,8 @@ function guardarTique(revision) {
   }
   const guardados = guardarEnCasaSinTocarLista(anotados.paraCasa);
   registrarCambio();
-  return { copia: copia, apuntados: anotados.compradas.length, enCasa: guardados.length, quitados: quitados, guardados: guardados };
+  return {
+    copia: copia, apuntados: anotados.compradas.length, enCasa: guardados.length, quitados: quitados, guardados: guardados,
+    productos: idsDeProductos(anotados.compradas)
+  };
 }

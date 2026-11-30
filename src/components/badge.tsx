@@ -8,6 +8,12 @@ import { PERFIL } from "@/data/portfolio";
 // Muelle con poca amortiguación: al soltarla, la tarjeta oscila como un péndulo antes de pararse.
 const PENDULO = { type: "spring", stiffness: 55, damping: 3.4, mass: 1 } as const;
 const MAX_GIRO = 65;
+const MAX_IMPULSO = 350; // grados por segundo al soltar
+// Al tirar hacia abajo la cinta cede hasta esto (px); hacia arriba, bastante menos.
+const MAX_TIRON = 90;
+const MAX_ENCOGE = 40;
+// Al soltar, la cinta recoge con un pequeño rebote.
+const REBOTE = { type: "spring", stiffness: 320, damping: 14, mass: 1 } as const;
 
 const ICONOS = {
   github:
@@ -127,44 +133,67 @@ function Red({ href, etiqueta, children }: { href: string; etiqueta: string; chi
 }
 
 /**
- * Acreditación colgada de una cinta. Cuelga quieta con su fondo animado; se puede arrastrar
- * y al soltarla vuelve oscilando como un péndulo. Con "reducir movimiento" no se mueve.
+ * Acreditación colgada de una cinta. Cuelga quieta con su fondo animado; se puede arrastrar en cualquier
+ * dirección (gira y la cinta cede) y al soltarla vuelve oscilando como un péndulo.
+ * Con "reducir movimiento" no se mueve.
  */
 export function Badge() {
   const reduce = useReducedMotion() ?? false;
   const raiz = useRef<HTMLDivElement>(null);
   const angulo = useMotionValue(0);
   const giroY = useTransform(angulo, [-MAX_GIRO, MAX_GIRO], [20, -20]); // un poco de volumen al balancearse
+  const tiron = useMotionValue(0);
+  const cinta = useRef<HTMLSpanElement>(null);
+  const largoCinta = useRef(150);
+  const estiron = useTransform(tiron, (px) => 1 + px / largoCinta.current);
   const arrastrando = useRef(false);
+  // Dónde se ha cogido la tarjeta: así no da un salto al empezar a arrastrar.
+  const agarre = useRef({ grados: 0, distancia: 0 });
+
+  // Ángulo y distancia del puntero respecto al punto de cuelgue (arriba en el centro).
+  function medirPuntero(e: PointerEvent<HTMLDivElement>) {
+    const r = raiz.current!.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = Math.max(60, e.clientY - r.top);
+    return { grados: (-Math.atan2(dx, dy) * 180) / Math.PI, distancia: Math.hypot(dx, dy) };
+  }
 
   function alPulsar(e: PointerEvent<HTMLDivElement>) {
-    if (reduce || (e.target as HTMLElement).closest("a, button")) return;
+    if (reduce || e.button !== 0 || !raiz.current || (e.target as HTMLElement).closest("a, button")) return;
+    // Sin esto el navegador puede quedarse el ratón para seleccionar texto o arrastrar la foto.
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     arrastrando.current = true;
     angulo.stop();
+    tiron.stop();
+    largoCinta.current = cinta.current?.offsetHeight || largoCinta.current;
+    const puntero = medirPuntero(e);
+    agarre.current = { grados: puntero.grados - angulo.get(), distancia: puntero.distancia - tiron.get() };
   }
 
   function alMover(e: PointerEvent<HTMLDivElement>) {
     if (!arrastrando.current || !raiz.current) return;
-    // El ángulo sale de la recta entre el punto de cuelgue (arriba en el centro) y el puntero.
-    const r = raiz.current.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2);
-    const dy = Math.max(60, e.clientY - r.top);
-    const grados = (-Math.atan2(dx, dy) * 180) / Math.PI;
-    angulo.set(Math.max(-MAX_GIRO, Math.min(MAX_GIRO, grados)));
+    const puntero = medirPuntero(e);
+    angulo.set(Math.max(-MAX_GIRO, Math.min(MAX_GIRO, puntero.grados - agarre.current.grados)));
+    const tirado = puntero.distancia - agarre.current.distancia;
+    // Cuanto más se tira, más cuesta.
+    tiron.set(tirado > 0 ? MAX_TIRON * (1 - Math.exp(-tirado / MAX_TIRON)) : Math.max(-MAX_ENCOGE, tirado * 0.5));
   }
 
   function alSoltar() {
     if (!arrastrando.current) return;
     arrastrando.current = false;
-    animate(angulo, 0, { ...PENDULO, velocity: angulo.getVelocity() });
+    // Un tirón muy brusco no debe dejarla dando bandazos.
+    animate(angulo, 0, { ...PENDULO, velocity: Math.max(-MAX_IMPULSO, Math.min(MAX_IMPULSO, angulo.getVelocity())) });
+    animate(tiron, 0, { ...REBOTE, velocity: tiron.getVelocity() });
   }
 
   return (
     <div
       ref={raiz}
-      className="relative mx-auto w-[min(340px,74vw)] [perspective:1200px]"
-      style={{ "--cuerda": "clamp(118px, 14vw, 176px)" } as CSSProperties}
+      className="relative mx-auto w-[min(340px,74vw)] [perspective:1200px] lg:w-[clamp(250px,40svh,340px)]"
+      // La cinta y la tarjeta se ajustan al alto de la pantalla: al final de la página se ven enteras.
+      style={{ "--cuerda": "clamp(96px, min(14vw, 13svh), 176px)" } as CSSProperties}
     >
       {/* Enganche fijo en el borde de la sección de arriba: de aquí cuelga la cinta */}
       <span aria-hidden="true" className="absolute left-1/2 top-0 z-10 h-2 w-16 -translate-x-1/2 rounded-b-md bg-gradient-to-b from-[#3d3d44] to-[#1c1c20]" />
@@ -178,13 +207,16 @@ export function Badge() {
         onPointerMove={alMover}
         onPointerUp={alSoltar}
         onPointerCancel={alSoltar}
+        onDragStart={(e) => e.preventDefault()}
       >
         {/* Cinta tejida */}
-        <span
+        <motion.span
+          ref={cinta}
           aria-hidden="true"
           className="block h-(--cuerda) w-[18px] shadow-[inset_-3px_0_4px_rgb(0_0_0/0.45)]"
-          style={{ background: "repeating-linear-gradient(90deg, #2a2a30 0 2px, #1b1b1f 2px 4px)" }}
+          style={{ background: "repeating-linear-gradient(90deg, #2a2a30 0 2px, #1b1b1f 2px 4px)", scaleY: estiron, transformOrigin: "50% 0%" }}
         />
+        <motion.div className="flex w-full flex-col items-center" style={{ y: tiron }}>
         {/* Mosquetón metálico */}
         <span aria-hidden="true" className="relative z-10 -mt-0.5 block h-6 w-7 rounded-b-md bg-gradient-to-b from-[#a1a1aa] via-[#6b6b73] to-[#3f3f46] shadow-md" />
         <span aria-hidden="true" className="relative z-10 -mt-1 block h-5 w-2.5 rounded-b-full bg-gradient-to-b from-[#8a8a92] to-[#4b4b53]" />
@@ -230,6 +262,7 @@ export function Badge() {
             </div>
           </div>
         </div>
+        </motion.div>
       </motion.div>
 
       {!reduce && <p className="mt-4 text-center text-[0.85rem] font-medium text-ink/60">Arrastra la tarjeta</p>}
