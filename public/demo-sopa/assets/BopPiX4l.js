@@ -1,1 +1,0 @@
-import{_ as e}from"./BGmhSDzk.js";var t=function(t){return e(t,`Fin`,`¡Has terminado la demo!`),function(){}};export{t as renderFinal};

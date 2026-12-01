@@ -1,0 +1,1 @@
+import{_ as e}from"./Du_UUh3S.js";var t=function(t){return e(t,`No disponible`,`Esta pantalla no forma parte de la demo.`),function(){}};export{t as renderAdmin};
