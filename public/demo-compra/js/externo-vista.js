@@ -34,7 +34,7 @@ function textoDetalleDePrecio(item) {
 function textoFuente(item) {
   if (item.fuente === FUENTE_INVENTADA) { return "Ejemplo inventado · del " + diaYMesDe(item.capturado); }
   if (item.origen === "opencesta") {
-    return "OpenCesta, ODbL · " + item.tienda + " (zona " + item.zona + ") · " + diaYMesDe(item.capturado);
+    return item.tienda + " · " + diaYMesDe(item.capturado);
   }
   const visto = "Web " + item.tienda + " · vista el " + diaYMesDe(item.capturado);
   return item.hastaReal ? visto : visto + " · puede haber cambiado";

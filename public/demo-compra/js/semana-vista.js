@@ -71,12 +71,12 @@ function contextoDeLaSemana(lunes, prefs) {
 
 /* Por qué no hay dinero que enseñar, o "" */
 function textoSinPrecios(cadena) {
-  if (!cadena) { return "Sin súper elegido: no hay precios."; }
+  if (!cadena) { return "Sin súper elegido. No hay precios."; }
   if (cadena === SUPER_COMPARAR) { return textoDeEstadoDeComparar(null); }
   const tienda = tiendaDeCadena(cadena);
   if (!CADENAS_CON_PRECIOS.includes(cadena)) { return "Sin precios de " + tienda + "."; }
   if (!estaSincronizado()) { return "Los precios se ven al conectar con la familia."; }
-  if (catalogos.fallidos[cadena]) { return "Sin conexión: sin precios."; }
+  if (catalogos.fallidos[cadena]) { return "Sin conexión. Sin precios."; }
   return catalogos.cargados[cadena] ? "Todavía no hay precios publicados." : "Descargando precios…";
 }
 
@@ -323,8 +323,7 @@ function irAlDia(fecha) {
 function textoDeLoQueGasta(contexto, receta, personas) {
   if (!contexto.precios || puedeFaltarleAlgo(receta)) { return ""; }
   const evaluacion = evaluarReceta(receta, personas, contexto.casa, contexto.precios);
-  return " · gasta " + (evaluacion.usasIncompleto ? "desde " : "") + formatearPrecio(evaluacion.usas) +
-    textoPorRacion(evaluacion, personas);
+  return " · gasta " + (evaluacion.usasIncompleto ? "desde " : "") + formatearPrecio(evaluacion.usas);
 }
 
 function crearEtiquetasDePlato(contexto, plato, receta) {

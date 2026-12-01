@@ -1233,7 +1233,6 @@ function crearBarraGastar(urgentes) {
   boton.setAttribute("aria-controls", "gastar-tarjetas");
   boton.append(crearIcono(ICONOS_CADUCIDAD.gastar, 22), crear("span", "barra-gastar-texto", "Caduca antes"));
   if (urgentes) {
-    boton.appendChild(crear("span", "barra-gastar-total", String(urgentes)));
     boton.setAttribute("aria-label", "Caduca antes. " + urgentes + (urgentes === 1 ? " urgente" : " urgentes"));
   }
   boton.appendChild(crearIcono(ICONO_DESPLEGAR, 22, "flecha"));

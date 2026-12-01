@@ -60,13 +60,13 @@ function preciosDelSuper() {
 
 /* Lo que hay que saber de los precios antes de mirarlos, o "" */
 function textoDeEstadoDePrecios(tienda, precios) {
-  if (!tienda) { return "Sin súper elegido: no hay precios."; }
+  if (!tienda) { return "Sin súper elegido. No hay precios."; }
   if (tienda === SUPER_COMPARAR) { return textoDeEstadoDeComparar(precios); }
   const cadena = cadenaDeCatalogo(tienda);
   if (!cadena) { return "Sin precios de este súper."; }
   if (!estaSincronizado()) { return "Los precios se ven al conectar con la familia."; }
   if (precios !== null) { return textoDeEstadoDeCatalogo(cadena); }
-  if (catalogos.fallidos[cadena]) { return "Sin conexión: sin precios."; }
+  if (catalogos.fallidos[cadena]) { return "Sin conexión. Sin precios."; }
   return catalogos.cargados[cadena] ? "Todavía no hay precios publicados." : "Descargando precios…";
 }
 
@@ -335,21 +335,33 @@ function estadoDeIngrediente(linea, porApuntar, conPrecios) {
   return { texto: texto, clase: "falta" };
 }
 
-function crearFilaDeIngrediente(linea, porApuntar, conPrecios) {
+function crearFilaDeIngrediente(linea, porApuntar, conPrecios, conTienda) {
   const estado = estadoDeIngrediente(linea, porApuntar, conPrecios);
   const fila = crear("li", "receta-ingrediente");
   const opcional = linea.opcional ? " (opcional)" : "";
   fila.append(crear("span", "", linea.ingrediente.nombre + opcional + " · " + textoDeCantidadDeReceta(linea)),
     crear("span", "receta-estado " + estado.clase, estado.texto));
-  if (linea.tienda) { fila.appendChild(crearMarcaTienda(linea.tienda, true)); }
+  if (linea.tienda && conTienda) { fila.appendChild(crearMarcaTienda(linea.tienda, true)); }
   return fila;
+}
+
+/* Con un solo súper la tienda se dice una vez, arriba; con varios, en cada línea */
+function hayVariosSupers(evaluacion) {
+  let primera = "";
+  for (let i = 0; i < evaluacion.lineas.length; i++) {
+    const tienda = evaluacion.lineas[i].tienda;
+    if (!tienda) { continue; }
+    if (primera === "") { primera = tienda; } else if (tienda !== primera) { return true; }
+  }
+  return false;
 }
 
 function crearIngredientesDeFicha(evaluacion, porApuntar) {
   const lista = crear("ul", "receta-ingredientes");
+  const conTienda = hayVariosSupers(evaluacion);
   for (let i = 0; i < evaluacion.lineas.length; i++) {
     const linea = evaluacion.lineas[i];
-    lista.appendChild(crearFilaDeIngrediente(linea, porApuntar.includes(linea.id), evaluacion.conPrecios));
+    lista.appendChild(crearFilaDeIngrediente(linea, porApuntar.includes(linea.id), evaluacion.conPrecios, conTienda));
   }
   return lista;
 }
@@ -365,7 +377,7 @@ function crearCosteDeFicha(evaluacion) {
     compras + formatearPrecio(evaluacion.compras) + usas + formatearPrecio(evaluacion.usas) +
       textoPorRacion(evaluacion, vistaDeRecetas.personas)));
   if (elegido === SUPER_COMPARAR) {
-    caja.append(...crearBloqueDeReparto(evaluacion.reparto));
+    caja.append(...crearBloqueDeReparto(evaluacion.reparto, false));
     return caja;
   }
   const sinPrecio = evaluacion.sinPrecio > 0 ? " · sin precio: " + evaluacion.sinPrecio : "";
@@ -381,8 +393,8 @@ function crearNutricionDeFicha(receta) {
   const caja = crear("div", "receta-nutricion");
   caja.appendChild(crear("p", "", "Por ración (estimado): " + Math.round(nutricion.kcal / 10) * 10 + " kcal · " +
     Math.round(nutricion.proteina) + " g de proteína"));
-  if (esAltaEnProteina(nutricion)) { caja.appendChild(crear("span", "plato-etiqueta", ETIQUETA_DE_PROTEINA)); }
-  if (tieneMasFibra(nutricion)) { caja.appendChild(crear("span", "plato-etiqueta", "Más fibra (estimado)")); }
+  if (esAltaEnProteina(nutricion)) { caja.appendChild(crear("span", "plato-etiqueta", "Alto en proteína")); }
+  if (tieneMasFibra(nutricion)) { caja.appendChild(crear("span", "plato-etiqueta", "Más fibra")); }
   return [caja];
 }
 

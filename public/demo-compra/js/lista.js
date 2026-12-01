@@ -315,10 +315,9 @@ function renderizarFiltro() {
 /* El botón del menú dice qué se está viendo; con filtro se puede quitar sin abrirlo */
 function renderizarBotonSuper() {
   const filtrado = ui.filtro !== TODOS;
-  const total = " · " + textoProductos(pendientesDeTienda(ui.filtro).length);
   porId("boton-super-texto").replaceChildren(filtrado ?
     crearLineaConMarca("span", ui.filtro, true, "Solo", textoProductos(pendientesDeTienda(ui.filtro).length)) :
-    "Súper: " + TODOS + total);
+    "Súper: " + TODOS);
   porId("boton-super").classList.toggle("activo", filtrado);
   /* Sin nada apuntado no hay nada que filtrar */
   porId("acciones-lista").hidden = !filtrado && datos.pendientes.length === 0;

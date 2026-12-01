@@ -202,7 +202,7 @@ function pintarEstadoDeFotos() {
   ponerTexto(porId("fotos-apartadas-texto"), textoDeFotosApartadas(apartadas));
   ponerTexto(porId("fotos-copia-explicacion"), fotosCompartidas() ?
     "Vuestras fotos se comparten con la familia. La copia es por si acaso." :
-    "Las fotos que haces no se suben a ningún sitio: solo están en este móvil. Guárdalas antes de borrar la app.");
+    "Las fotos que haces no se suben a ningún sitio. Solo están en este móvil. Guárdalas antes de borrar la app.");
 }
 
 /* ---------- Al salir de la familia ---------- */

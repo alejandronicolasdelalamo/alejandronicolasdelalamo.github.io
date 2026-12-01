@@ -19,7 +19,7 @@ function importeCompra(compra) {
 function textoImporte(compra) {
   if (compra.ticket !== null) { return formatearPrecio(compra.ticket); }
   const estimacion = estimarCompra(compra);
-  return estimacion === 0 ? "sin precio" : textoDeImporteTotal(estimacion, true) + " estimado";
+  return estimacion === 0 ? "sin precio" : textoDeImporteTotal(estimacion, true);
 }
 
 function textoDeImporteTotal(importe, estimado) {
@@ -454,7 +454,7 @@ function renderizarHistorial() {
   const apartados = [];
   /* Sin ninguna compra ya lo dice el resumen de arriba */
   if (datos.compras.length > 0) {
-    apartados.push(crearHistorial("Compras recientes", "Últimos 7 días. Toca una para ver lo comprado.", recientes,
+    apartados.push(crearHistorial("Compras recientes", "Últimos 7 días.", recientes,
       "No hay compras en los últimos 7 días."));
   }
   if (anteriores.length > 0) { apartados.push(crearHistorialDeAnteriores(anteriores)); }

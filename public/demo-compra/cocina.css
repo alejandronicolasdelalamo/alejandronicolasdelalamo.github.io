@@ -203,10 +203,7 @@
   font-size: max(18px, 1rem); font-weight: 600;
 }
 .barra-gastar-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* El número cuenta solo lo urgente */
-.barra-gastar-total { min-width: 28px; padding: 0 8px; border-radius: var(--radio-chip); background: var(--peligro); color: var(--sobre-peligro); text-align: center; }
 .barra-gastar[aria-expanded="true"] .flecha { transform: rotate(180deg); }
-#gastar-tarjetas .tarjeta-gastar { border-left-width: 1px; border-left-color: var(--linea); }
 #gastar-tarjetas > .boton { margin-bottom: 4px; }
 .casa-buscar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0; }
 .casa-barra { display: flex; gap: 8px; }

@@ -166,7 +166,7 @@ function pintarPasoDePresupuesto(cuerpo) {
   pintarCifraDePresupuesto();
   porId("asistente-sin-tope").setAttribute("aria-pressed", String(asistente.prefs.presupuesto === null));
   if (!puedeHaberPrecios(asistente.prefs.cadena)) {
-    cuerpo.appendChild(crear("p", "nota", "Sin precios de este súper: no podremos contar el presupuesto."));
+    cuerpo.appendChild(crear("p", "nota", "Sin precios de este súper. No podremos contar el presupuesto."));
   }
   const personas = crear("div", "recetas-personas");
   personas.id = "asistente-personas";

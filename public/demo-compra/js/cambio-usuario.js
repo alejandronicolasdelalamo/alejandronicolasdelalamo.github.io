@@ -5,7 +5,7 @@
  * La pantalla se entera por alCambiarDeUsuario.
  */
 
-const AVISO_CAMBIO_SIN_RED = "No hay conexión: para cambiar de usuario hace falta.";
+const AVISO_CAMBIO_SIN_RED = "No hay conexión. Para cambiar de usuario hace falta.";
 const AVISO_CAMBIO_CON_APARTADOS = "Hay cambios que no se han podido enviar. Reinténtalos antes de cambiar, " +
   "para que no queden a nombre de otra persona.";
 const AVISO_CAMBIO_CON_COLA = "Todavía quedan cambios sin enviar. Espera a que se envíen y vuelve a intentarlo, " +

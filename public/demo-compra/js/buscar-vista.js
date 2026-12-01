@@ -12,8 +12,8 @@ const ESPERA_AL_ESCRIBIR_MS = 150;
 let busquedaEnEspera = null;
 const ERROR_DE_BUSQUEDA = "Escribe qué producto buscas.";
 const NOTA_SIN_PRECIOS = {
-  "sin-familia": "Sin familia conectada: faltan precios de súper.",
-  "sin-conexion": "Sin conexión: faltan precios de súper.",
+  "sin-familia": "Sin familia conectada. Faltan precios de súper.",
+  "sin-conexion": "Sin conexión. Faltan precios de súper.",
   "no-pedidos": "Escribe el producto o la marca."
 };
 

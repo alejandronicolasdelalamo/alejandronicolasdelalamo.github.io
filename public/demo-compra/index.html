@@ -194,9 +194,9 @@
         <li><button type="button" class="fila-compacta" id="fila-aspecto" data-accion="abrirApartado" data-valor="aspecto" data-foco="fila-aspecto"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Aspecto</span><span class="fila-compacta-meta">Tema, letra, efecto cristal y orden de secciones</span></span></button></li>
         <li><button type="button" class="fila-compacta" id="fila-familia" data-accion="abrirApartado" data-valor="familia" data-foco="fila-familia"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Familia</span><span class="fila-compacta-meta">Quién usa la app, móviles, Siri y acceso</span></span></button></li>
         <li><button type="button" class="fila-compacta" id="fila-ofertas" data-accion="abrirApartado" data-valor="ofertas" data-foco="fila-ofertas"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Precios y súper</span><span class="fila-compacta-meta">Fotos, tarjetas y súper preferidos</span></span></button></li>
-        <li><button type="button" class="fila-compacta" id="fila-avisos" data-accion="abrirApartado" data-valor="avisos" data-foco="fila-avisos"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Avisos</span><span class="fila-compacta-meta">Qué te llega a este móvil</span></span></button></li>
+        <li><button type="button" class="fila-compacta" id="fila-avisos" data-accion="abrirApartado" data-valor="avisos" data-foco="fila-avisos"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Avisos</span></span></button></li>
         <li><button type="button" class="fila-compacta" id="fila-datos" data-accion="abrirApartado" data-valor="datos" data-foco="fila-datos"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Copias y datos</span><span class="fila-compacta-meta">Historial, copias, fotos y lo aprendido</span></span></button></li>
-        <li><button type="button" class="fila-compacta" id="fila-acerca" data-accion="abrirApartado" data-valor="acerca" data-foco="fila-acerca"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Acerca de</span><span class="fila-compacta-meta">Precios, logotipos y fotos</span></span></button></li>
+        <li><button type="button" class="fila-compacta" id="fila-acerca" data-accion="abrirApartado" data-valor="acerca" data-foco="fila-acerca"><span class="fila-compacta-cuerpo"><span class="fila-compacta-nombre">Acerca de</span></span></button></li>
       </ul>
 
       <div class="apartado-ajustes" data-apartado="aspecto" hidden>
@@ -351,7 +351,7 @@
         <details class="plegable" id="bloque-fotos" hidden>
           <summary>Fotos de este móvil</summary>
           <div class="plegable-contenido">
-            <p id="fotos-copia-explicacion">Las fotos que haces no se suben a ningún sitio: solo están en este móvil. Guárdalas antes de borrar la app.</p>
+            <p id="fotos-copia-explicacion">Las fotos que haces no se suben a ningún sitio. Solo están en este móvil. Guárdalas antes de borrar la app.</p>
             <button type="button" class="boton boton-borde boton-ancho" id="fotos-preparar" data-accion="prepararFotos">Preparar fotos</button>
             <button type="button" class="boton boton-primario boton-ancho" id="fotos-guardar" data-accion="guardarFotosPreparadas" hidden>Guardar en Archivos</button>
             <button type="button" class="boton boton-borde boton-ancho" data-accion="elegirArchivoDeFotos">Recuperar fotos de un archivo</button>
@@ -686,7 +686,7 @@
     <h2 id="creditos-fotos-titulo" tabindex="-1">Créditos de las fotos</h2>
     <button type="button" class="cerrar-x" data-accion="cerrarHoja" data-valor="creditos-fotos" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <p class="nota">Fotos de platos de Wikimedia Commons, Flickr y WordPress Photo Directory, recortadas y redimensionadas. Las de licencia CC BY-SA se comparten con la misma licencia. Las marcadas «Imagen creada con IA» no son fotos: se han generado con el modelo FLUX.1 schnell en Cloudflare Workers AI.</p>
+  <p class="nota">Fotos de platos de Wikimedia Commons, Flickr y WordPress Photo Directory, recortadas y redimensionadas. Las de licencia CC BY-SA se comparten con la misma licencia. Las marcadas «Imagen creada con IA» no son fotos. Se han generado con el modelo FLUX.1 schnell en Cloudflare Workers AI.</p>
   <ul class="creditos-lista" id="creditos-fotos-lista"></ul>
 </dialog>
 
@@ -935,7 +935,7 @@
       </div>
     </div>
     <div id="escaner-zona-foto" hidden>
-      <p class="nota separado">Haz una foto a las barras o elige una de tu galería. El código se lee en este móvil: la foto no se envía.</p>
+      <p class="nota separado">Haz una foto a las barras o elige una de tu galería. El código se lee en este móvil. La foto no se envía.</p>
       <button type="button" class="boton boton-primario boton-ancho separado" data-accion="elegirFotoDeCodigo">Hacer o elegir foto</button>
       <input type="file" id="escaner-archivo" accept="image/*" hidden>
     </div>
@@ -1079,7 +1079,7 @@
     </div>
     <p class="nota-memoria" id="tique-incompleto" role="alert" hidden>Puede que falten líneas, revisa.</p>
     <p class="separado" id="tique-cuadre" role="status"></p>
-    <p class="nota-memoria" id="tique-repetido" role="alert">Parece que este tique ya está apuntado: misma tienda, fecha y total.</p>
+    <p class="nota-memoria" id="tique-repetido" role="alert">Parece que este tique ya está apuntado. Misma tienda, fecha y total.</p>
     <section class="nota-memoria" id="tique-misma" role="group" aria-labelledby="tique-misma-texto" hidden>
       <p id="tique-misma-texto"></p>
       <div class="tique-misma-botones">

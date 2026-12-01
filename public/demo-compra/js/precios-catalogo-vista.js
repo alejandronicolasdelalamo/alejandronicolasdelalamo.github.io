@@ -18,7 +18,7 @@ function cadenaDeCatalogo(tienda) {
 function crearBotonDeSuperConCatalogo(tienda) {
   const boton = crearBoton("fila-compacta catalogo-elegir", "filtrarOfertas", tienda);
   const cuerpo = crear("span", "fila-compacta-cuerpo");
-  cuerpo.append(crearMarcaTienda(tienda, true), crear("span", "fila-compacta-meta", "Ver todos sus precios"));
+  cuerpo.append(crearMarcaTienda(tienda, true));
   boton.appendChild(cuerpo);
   const elemento = crear("li");
   elemento.appendChild(boton);
@@ -63,7 +63,7 @@ function textoDeEstadoDeCatalogo(cadena) {
   if (!cargado.publicacion) { return "Todavía no hay precios publicados."; }
   const dias = diasDesde(cargado.publicacion.fecha);
   const avisos = [];
-  if (fallido) { avisos.push("Sin conexión: precios guardados."); }
+  if (fallido) { avisos.push("Sin conexión. Precios guardados."); }
   if (dias > DIAS_DE_CATALOGO_VIEJO) { avisos.push("Son de hace " + dias + " días: pueden haber cambiado."); }
   return avisos.join(" ");
 }
