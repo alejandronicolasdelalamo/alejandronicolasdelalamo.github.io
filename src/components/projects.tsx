@@ -9,25 +9,26 @@ import { useRepos } from "@/hooks/use-repos";
 import { SinImagen, claseImagen } from "./preview-card";
 import { bloquearScroll, liberarScroll } from "./smooth-scroll";
 import { Suit } from "./suit";
+import { TextoLetras } from "./texto-letras";
 
 const TOTAL = PROYECTOS.length;
 const ESCALA_ZOOM = 1.4;
 
-// Variantes explícitas del indicador de estado.
-const PUNTO_ESTADO: Record<Estado, string> = {
-  Publicado: "before:bg-[#1f9d55]",
-  "En desarrollo": "before:animate-blink before:bg-[#d97706]",
-  "Uso privado": "before:bg-accent-deep",
+// Ficha de píxel de cada estado (datos reales del proyecto).
+const FICHA_ESTADO: Record<Estado, string> = {
+  Publicado: "ficha-morada",
+  "En desarrollo": "ficha-ocre parpadeo-corto",
+  "Uso privado": "ficha-gris",
 };
 
 /** Los cuatro palos, solo para Barajados, que es el único proyecto que es un juego de cartas. */
 function PalosDeLaBaraja() {
   return (
     <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-[1rem]">
-      <Suit name="spade" className="text-ink" />
+      <Suit name="spade" className="text-paper" />
       <Suit name="heart" className="text-red" />
       <Suit name="diamond" className="text-red" />
-      <Suit name="club" className="text-ink" />
+      <Suit name="club" className="text-paper" />
     </span>
   );
 }
@@ -98,7 +99,7 @@ function ZonaImagen({ project, onAbrir }: { project: Proyecto; onAbrir: () => vo
       type="button"
       onClick={onAbrir}
       aria-label={`Ver la captura de ${project.titulo} en grande`}
-      className="relative h-[30%] shrink-0 cursor-zoom-in overflow-hidden border-b border-ink/10 lg:h-auto lg:w-[56%] lg:border-b-0 lg:border-r"
+      className="relative h-[30%] shrink-0 cursor-zoom-in overflow-hidden border-b-4 border-[color:var(--px-c)] lg:h-auto lg:w-[48%] lg:border-b-0 lg:border-r-4"
       style={{ background: project.fondo }}
       onPointerEnter={(e) => e.pointerType === "mouse" && !reduce && !partes && escala.set(ESCALA_ZOOM)}
       onPointerLeave={() => {
@@ -114,7 +115,7 @@ function ZonaImagen({ project, onAbrir }: { project: Proyecto; onAbrir: () => vo
             alt=""
             width={project.imagen.ancho}
             height={project.imagen.alto}
-            sizes="(min-width: 1024px) 620px, 100vw"
+            sizes="(min-width: 1024px) 700px, 100vw"
             className={`absolute inset-0 size-full ${claseImagen(project.imagen, "p-4")}`}
           />
         ) : (
@@ -127,7 +128,7 @@ function ZonaImagen({ project, onAbrir }: { project: Proyecto; onAbrir: () => vo
           <motion.span
             key={parte}
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 overflow-hidden rounded-lg shadow-[0_24px_60px_-10px_rgb(0_0_0/0.85)] ring-1 ring-white/25"
+            className="px-marco pointer-events-none absolute left-1/2 top-1/2 overflow-hidden [--px-c:var(--color-paper)]"
             style={{ width: salto.ancho, height: salto.alto, marginLeft: -salto.ancho / 2, marginTop: -salto.alto / 2, background: project.fondo }}
             initial={{ scale: 0.82, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -178,15 +179,15 @@ function Visor({ project, onCerrar }: { project: Proyecto | null; onCerrar: () =
         onCerrar();
       }}
       onClick={(e) => e.target === e.currentTarget && dialogo.current?.close()}
-      className="m-auto max-h-[92svh] w-[min(1100px,94vw)] overflow-hidden rounded-card border border-line bg-surface p-0 text-paper backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+      className="px-marco m-auto max-h-[92svh] w-[min(1240px,92vw)] overflow-hidden p-0 text-paper backdrop:bg-black/85"
     >
       {project?.imagen && (
         <figure>
           <div className="relative h-[min(78svh,820px)] w-full" style={{ background: project.fondo }}>
             <Image src={project.imagen.src} alt={`Captura de ${project.titulo}`} fill sizes="94vw" className="object-contain" />
           </div>
-          <figcaption className="flex items-center justify-between gap-4 border-t border-line px-5 py-3">
-            <span className="font-semibold">{project.titulo}</span>
+          <figcaption className="flex items-center justify-between gap-4 border-t-4 border-accent px-5 py-4">
+            <span className="font-display text-[0.9rem] leading-snug">{project.titulo}</span>
             <button type="button" onClick={() => dialogo.current?.close()} className="btn btn-line btn-sm" autoFocus>
               Cerrar
             </button>
@@ -225,54 +226,54 @@ function TarjetaProyecto({ project, index, progress, actualizado, onAbrir }: Tar
   return (
     <div
       id={`proyecto-${project.id}`}
-      className="sticky top-0 flex h-screen items-start justify-center px-3 sm:px-8"
-      style={{ paddingTop: `calc(84px + ${index * 16}px)` }}
+      className="sticky top-0 flex h-screen items-start justify-center px-5 sm:px-10"
+      style={{ paddingTop: `calc(84px + var(--bisel) + ${index * 16}px)` }}
     >
       <motion.article
         aria-labelledby={`t-${project.id}`}
         inert={cubierta}
+        data-palo={project.palo}
         style={{ scale, transformOrigin: "top center" }}
-        className="relative flex h-[min(82svh,660px)] w-full max-w-[1100px] flex-col overflow-hidden rounded-card bg-paper text-ink shadow-[0_40px_80px_-40px_rgb(0_0_0/0.85)] ring-1 ring-ink/10"
+        className="px-marco relative flex h-[min(84svh,720px)] w-full max-w-[1240px] flex-col overflow-hidden text-paper"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-3">
-          <span className="inline-flex items-center gap-3 text-[0.9rem] font-semibold text-ink/70">
-            {PALOS[project.palo].nombre}
+        {/* Barra superior de la pantalla de selección de fase: área a la izquierda, estado a la derecha */}
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b-4 border-[color:var(--px-c)] bg-surface-2 px-4 py-3">
+          <span className="inline-flex items-center gap-3">
+            <span className="ficha text-[color:var(--px-c)] [--f-c:var(--px-c)] max-sm:text-[0.8rem]">{PALOS[project.palo].nombre}</span>
             {project.estilo === "cartas" && <PalosDeLaBaraja />}
           </span>
-          <span className={`inline-flex items-center gap-2 text-[0.85rem] font-semibold before:size-2 before:rounded-full before:content-[''] ${PUNTO_ESTADO[project.estado]}`}>
-            {project.estado}
-          </span>
+          <span className={`ficha max-sm:text-[0.8rem] ${FICHA_ESTADO[project.estado]}`}>{project.estado}</span>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <ZonaImagen project={project} onAbrir={onAbrir} />
 
           {/* @container: el título se dimensiona con el ancho real de esta columna, así el nombre siempre cabe */}
-          <div className="@container relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-5 lg:gap-4 lg:p-8 [&>*]:shrink-0">
-            <h3 id={`t-${project.id}`} className="font-display text-[clamp(1.5rem,8cqw,2.4rem)] font-extrabold leading-[1.05] tracking-[-0.02em]">
+          <div className="@container relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-5 lg:gap-3 lg:p-6 [&>*]:shrink-0">
+            <h3 id={`t-${project.id}`} className="font-display text-[clamp(1rem,5.2cqw,1.7rem)] leading-[1.4] text-[color:var(--px-c)] [overflow-wrap:anywhere]">
               {project.titulo}
             </h3>
-            <p className="text-[0.95rem] leading-snug text-ink/80 max-lg:line-clamp-3 lg:text-[1.02rem] lg:leading-relaxed">{project.resumen}</p>
-            <ul className="grid gap-2 text-[0.9rem] leading-snug lg:text-[0.95rem] max-sm:[&>li:nth-child(n+3)]:hidden">
+            <p className="text-[1.2rem] leading-snug text-paper sm:text-[1.4rem] max-lg:line-clamp-3">{project.resumen}</p>
+            <ul className="grid gap-2 text-[1.2rem] leading-snug text-[#d9d1c1] sm:text-[1.35rem] max-sm:[&>li:nth-child(n+3)]:hidden">
               {project.logros.map((l) => (
                 <li key={l} className="flex gap-2.5">
-                  <span aria-hidden="true" className="mt-[0.45em] h-1.5 w-3 shrink-0 rounded-full bg-accent" />
+                  <span aria-hidden="true" className="mt-[0.3em] size-3 shrink-0 bg-[color:var(--px-c)]" />
                   {l}
                 </li>
               ))}
             </ul>
-            <ul aria-label="Tecnologías" className="flex flex-wrap gap-1.5 pt-1 max-sm:hidden">
+            <ul aria-label="Tecnologías" className="flex flex-wrap gap-1 pt-1 max-sm:hidden">
               {project.tecnologias.slice(0, 6).map((t) => (
-                <li key={t} className="rounded-md bg-ink/[0.07] px-2.5 py-1 text-[0.78rem] font-medium text-ink/75">
+                <li key={t} className="ficha text-[0.9rem]">
                   {t}
                 </li>
               ))}
               {project.tecnologias.length > 6 && (
-                <li className="rounded-md bg-ink/[0.07] px-2.5 py-1 text-[0.78rem] font-medium text-ink/75">+{project.tecnologias.length - 6}</li>
+                <li className="ficha text-[0.9rem]">+{project.tecnologias.length - 6}</li>
               )}
             </ul>
             {/* Acción principal: abrir la app si está en línea; si no, ver el código */}
-            <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
+            <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
               {project.demo && (
                 <a className="btn btn-accent btn-sm" href={project.demo} target="_blank" rel="noopener noreferrer">
                   {project.textoDemo ?? "Abrir la app"}
@@ -280,7 +281,7 @@ function TarjetaProyecto({ project, index, progress, actualizado, onAbrir }: Tar
               )}
               {project.visibilidad === "publico" && project.repo ? (
                 <a
-                  className={`btn btn-sm ${project.demo ? "btn-paper" : "btn-accent"}`}
+                  className={`btn btn-sm ${project.demo ? "btn-line" : "btn-accent"}`}
                   href={urlCodigo(project)!}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -288,11 +289,11 @@ function TarjetaProyecto({ project, index, progress, actualizado, onAbrir }: Tar
                   Ver código
                 </a>
               ) : (
-                <span className="rounded-md border border-ink/15 px-3 py-2 text-[0.85rem] font-semibold text-ink/65">
+                <span className="ficha text-muted">
                   {project.visibilidad === "privado" ? "Código privado" : "Código aún no publicado"}
                 </span>
               )}
-              {actualizado && <span className="text-[0.82rem] text-ink/60">Actualizado {actualizado}</span>}
+              {actualizado && <span className="text-[1.2rem] text-muted">Actualizado {actualizado}</span>}
             </div>
           </div>
         </div>
@@ -312,18 +313,18 @@ export function Projects() {
 
   return (
     <section id="proyectos" aria-labelledby="t-proyectos">
-      <div className="mx-auto max-w-[1180px] px-4 pb-10 pt-[clamp(64px,9vw,112px)] sm:px-8">
+      <div className="mx-auto max-w-[1320px] px-5 pb-10 pt-[clamp(64px,9vw,112px)] sm:px-10">
         <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
-          <h2 id="t-proyectos" className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-extrabold leading-none tracking-[-0.02em]">
-            Proyectos
+          <h2 id="t-proyectos" className="cartel">
+            <TextoLetras texto="Proyectos" />
           </h2>
         </div>
-        <ul className="mt-7 flex flex-wrap gap-2">
+        <ul className="mt-9 flex flex-wrap gap-2">
           {PROYECTOS.map((p) => (
             <li key={p.id}>
               <a
                 href={`#proyecto-${p.id}`}
-                className="inline-flex min-h-11 items-center rounded-md border border-line px-4 text-[0.95rem] font-semibold no-underline transition-colors hover:border-accent-soft hover:text-accent-soft"
+                className="ficha ficha-morada min-h-11 px-4 no-underline hover:text-paper"
               >
                 {p.corto}
               </a>

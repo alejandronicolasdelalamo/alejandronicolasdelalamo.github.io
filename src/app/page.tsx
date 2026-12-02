@@ -1,4 +1,7 @@
+import { ArcadeIntro, VolverASala } from "@/components/arcade/arcade-intro";
+import { IntroProvider } from "@/components/arcade/intro-context";
 import { Contact } from "@/components/contact";
+import { CrtFrame } from "@/components/crt-frame";
 import { Hero } from "@/components/hero";
 import { Links } from "@/components/links";
 import { Profile } from "@/components/profile";
@@ -11,62 +14,76 @@ import { Timeline } from "@/components/timeline";
 import { PERFIL } from "@/data/portfolio";
 
 const SECCION = "py-[clamp(72px,9vw,120px)]";
-const BANDA = "border-y border-line bg-surface";
-const CONTENEDOR = "mx-auto max-w-[1180px] px-4 sm:px-8";
+const BANDA = "banda";
+const CONTENEDOR = "mx-auto max-w-[1320px] px-5 sm:px-10";
+
+// Deja #pagina inert desde el primer pintado, antes de hidratar, mientras la intro está activa.
+// Si la intro se salta, el script del <head> ya dejó data-intro="fuera" y no hace nada.
+const SCRIPT_INERT = `if(document.documentElement.dataset.intro==="dentro")document.getElementById("pagina").setAttribute("inert","")`;
 
 export default function Home() {
   return (
-    <>
-      <SiteHeader />
-      {/* overflow-x-clip: el abanico de la portada entra volando desde fuera; clip (no hidden) no rompe el sticky */}
-      <main id="inicio" className="overflow-x-clip">
-        <Hero />
-
-        <section id="perfil" aria-labelledby="t-perfil" className={`${SECCION} ${BANDA}`}>
-          <div className={CONTENEDOR}>
-            <SectionHead id="t-perfil" title="Perfil" />
-            <Profile />
+    <IntroProvider>
+      {/* Overlay de la intro: primero en el DOM para que el Tab llegue antes a «Saltar la intro» */}
+      <ArcadeIntro />
+      <CrtFrame />
+      {/* #pagina queda inert mientras dura la intro: el script de debajo lo marca antes de hidratar, de ahí suppressHydrationWarning */}
+      <div id="pagina" suppressHydrationWarning>
+        <SiteHeader />
+        {/* overflow-x-clip: el abanico de la portada entra volando desde fuera */}
+        <main className="overflow-x-clip">
+          <div id="inicio">
+            <Hero />
           </div>
-        </section>
 
-        <Projects />
+          <section id="perfil" aria-labelledby="t-perfil" className={`${SECCION} ${BANDA}`}>
+            <div className={CONTENEDOR}>
+              <SectionHead id="t-perfil" title="Perfil" />
+              <Profile />
+            </div>
+          </section>
 
-        <section id="trayectoria" aria-labelledby="t-tray" className={`${SECCION} ${BANDA}`}>
-          <div className={CONTENEDOR}>
-            <SectionHead id="t-tray" title="Trayectoria" />
-            <Timeline />
+          <Projects />
+
+          <section id="trayectoria" aria-labelledby="t-tray" className={`${SECCION} ${BANDA}`}>
+            <div className={CONTENEDOR}>
+              <SectionHead id="t-tray" title="Trayectoria" />
+              <Timeline />
+            </div>
+          </section>
+
+          <section id="dominio" aria-labelledby="t-dominio" className={SECCION}>
+            <div className={CONTENEDOR}>
+              <SectionHead id="t-dominio" title="Qué domino" />
+              <Skills />
+              <SoftSkills />
+            </div>
+          </section>
+
+          <section id="enlaces" aria-labelledby="t-enlaces" className={`${SECCION} ${BANDA}`}>
+            <div className={CONTENEDOR}>
+              <SectionHead id="t-enlaces" title="Enlaces" />
+              <Links />
+            </div>
+          </section>
+
+          <Contact />
+        </main>
+
+        <footer className="border-t-4 border-shade bg-ink text-[1.3rem] text-muted">
+          <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-6 sm:px-10">
+            <span>© {new Date().getFullYear()} {PERFIL.nombreCompleto}</span>
+            <span>
+              Código de esta web en{" "}
+              <a className="text-accent-text underline decoration-2 underline-offset-4 hover:text-paper" href={`${PERFIL.github}/alejandronicolasdelalamo.github.io`} target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </span>
+            <VolverASala />
           </div>
-        </section>
-
-        <section id="dominio" aria-labelledby="t-dominio" className={SECCION}>
-          <div className={CONTENEDOR}>
-            <SectionHead id="t-dominio" title="Qué domino" />
-            <Skills />
-            <SoftSkills />
-          </div>
-        </section>
-
-        <section id="enlaces" aria-labelledby="t-enlaces" className={`${SECCION} ${BANDA}`}>
-          <div className={CONTENEDOR}>
-            <SectionHead id="t-enlaces" title="Enlaces" />
-            <Links />
-          </div>
-        </section>
-
-        <Contact />
-      </main>
-
-      <footer className="bg-ink text-[0.9rem] text-muted">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 sm:px-8">
-          <span>© {new Date().getFullYear()} {PERFIL.nombreCompleto}</span>
-          <span>
-            Código de esta web en{" "}
-            <a className="text-accent-soft underline-offset-4 hover:underline" href={`${PERFIL.github}/alejandronicolasdelalamo.github.io`} target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-          </span>
-        </div>
-      </footer>
-    </>
+        </footer>
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT_INERT }} />
+    </IntroProvider>
   );
 }

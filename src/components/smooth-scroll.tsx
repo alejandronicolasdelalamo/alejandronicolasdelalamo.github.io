@@ -19,11 +19,17 @@ export function liberarScroll() {
 }
 
 /** Lleva a una sección por su id, con o sin scroll suave. */
-export function irA(id: string) {
+export function irA(id: string, { duracion }: { duracion?: number } = {}) {
   const destino = document.getElementById(id);
   if (!destino) return;
-  if (lenis) lenis.scrollTo(destino);
+  if (lenis) lenis.scrollTo(destino, { duration: duracion });
   else destino.scrollIntoView({ block: "start" });
+}
+
+/** Sube al inicio de la página de golpe, con o sin scroll suave. */
+export function irArriba() {
+  if (lenis) lenis.scrollTo(0, { immediate: true });
+  else window.scrollTo(0, 0);
 }
 
 /** Scroll suave con inercia. Se desactiva si la persona prefiere menos movimiento. */

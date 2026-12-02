@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, type CSSProperties, type PointerEvent } from "react";
+import { type CSSProperties, type PointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { PERFIL, PROYECTOS } from "@/data/portfolio";
+import { useIntro } from "./arcade/intro-context";
 import { PreviewCard } from "./preview-card";
+import { TextoLetras } from "./texto-letras";
 
 const MANO = PROYECTOS.filter((p) => p.destacado).slice(0, 4);
 const ABANICO = [
@@ -13,7 +15,9 @@ const ABANICO = [
   { giro: 10, baja: 16 },
 ];
 const SEPARACION = 0.74; // distancia entre cartas, medida en anchos de carta
-const EASE = [0.22, 1, 0.36, 1] as const;
+
+const CARTA_FUERA = { x: 420, y: -260, rotate: 35, opacity: 0 };
+const CARTA_DENTRO = { x: 0, y: 0, rotate: 0, opacity: 1 };
 
 interface CartaProps {
   project: (typeof MANO)[number];
@@ -22,6 +26,7 @@ interface CartaProps {
   cursorX: MotionValue<number>;
   cursorY: MotionValue<number>;
   reduce: boolean;
+  encendida: boolean;
 }
 
 /**
@@ -29,7 +34,7 @@ interface CartaProps {
  * 1) reparto inicial (llega volando y se da la vuelta), 2) abanico con el scroll y la inclinación del cursor,
  * 3) elevación al pasar el ratón.
  */
-function CartaMano({ project, index, spread, cursorX, cursorY, reduce }: CartaProps) {
+function CartaMano({ project, index, spread, cursorX, cursorY, reduce, encendida }: CartaProps) {
   const { giro, baja } = ABANICO[index];
   const x = useTransform(spread, (s) => `calc(var(--cw) * ${(index - 1.5) * SEPARACION * s})`);
   const rotate = useTransform(spread, (s) => giro * s);
@@ -39,8 +44,8 @@ function CartaMano({ project, index, spread, cursorX, cursorY, reduce }: CartaPr
   return (
     <motion.div
       className="absolute bottom-0 left-1/2 -ml-[calc(var(--cw)/2)] h-[calc(var(--cw)*1.4)] w-(--cw) [transform-style:preserve-3d]"
-      initial={reduce ? false : { x: 420, y: -260, rotate: 35, opacity: 0 }}
-      animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+      initial={reduce ? false : CARTA_FUERA}
+      animate={encendida || reduce ? CARTA_DENTRO : CARTA_FUERA}
       transition={{ type: "spring", stiffness: 60, damping: 15, delay: 0.4 + index * 0.18 }}
     >
       <motion.div
@@ -49,8 +54,7 @@ function CartaMano({ project, index, spread, cursorX, cursorY, reduce }: CartaPr
       >
         <motion.a
           href={`#proyecto-${project.id}`}
-          aria-label={`${project.titulo}, ver en proyectos`}
-          className="relative block size-full rounded-card [transform-style:preserve-3d]"
+          className="relative block size-full [transform-style:preserve-3d]"
           whileHover={reduce ? undefined : { y: -30, z: 80, scale: 1.05 }}
           whileFocus={reduce ? undefined : { y: -30, z: 80, scale: 1.05 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
@@ -63,13 +67,15 @@ function CartaMano({ project, index, spread, cursorX, cursorY, reduce }: CartaPr
 }
 
 export function Hero() {
-  const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion() ?? false;
 
+  const { encendida } = useIntro();
+
   // Con el scroll, el abanico se abre y el texto sube un poco más despacio.
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const spread = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [1, 1.7]);
-  const textoY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, -70]);
+  const { scrollY } = useScroll();
+  const avance = useTransform(scrollY, (y) => Math.min(1, Math.max(0, y / (typeof window === "undefined" ? 1 : window.innerHeight))));
+  const spread = useTransform(avance, [0, 1], reduce ? [1, 1] : [1, 1.7]);
+  const textoY = useTransform(avance, [0, 1], reduce ? [0, 0] : [0, -70]);
 
   // El cursor inclina las cartas (valores de -0.5 a 0.5 suavizados con un muelle).
   const cx = useMotionValue(0);
@@ -90,31 +96,25 @@ export function Hero() {
 
   return (
     <section
-      ref={ref}
       onPointerMove={alMover}
       onPointerLeave={alSalir}
-      className="flex min-h-[calc(100svh-4rem)] items-center py-[clamp(40px,6vw,72px)]"
+      className="flex min-h-[100svh] items-center pb-[clamp(40px,6vw,72px)] pt-28 sm:pt-16"
     >
-      <div className="mx-auto grid w-full max-w-[1180px] items-center gap-12 px-4 sm:px-8 xl:grid-cols-[minmax(0,1fr)_620px]">
+      <div className="mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 sm:px-10 xl:grid-cols-[minmax(0,1fr)_660px]">
         <motion.div style={{ y: textoY }}>
-          <h1 className="font-display text-[clamp(2.2rem,11vw,5.4rem)] font-extrabold leading-[0.9] tracking-[-0.04em] xl:text-[clamp(3.2rem,4.4vw,5rem)]">
-            {["Alejandro", "Nicolás"].map((palabra, i) => (
-              <motion.span
-                key={palabra}
-                className="block"
-                initial={reduce ? false : { y: 48, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.9, ease: EASE, delay: 0.1 + i * 0.12 }}
-              >
-                {palabra}
-              </motion.span>
-            ))}
+          {/* Los nombres se encienden letra a letra cuando la pantalla de la máquina se enciende */}
+          <h1
+            tabIndex={-1}
+            className="font-display text-[clamp(1.6rem,7.4vw,3.2rem)] leading-[1.35] text-paper outline-none [text-shadow:-3px_0_#0c0a10,3px_0_#0c0a10,0_-3px_#0c0a10,0_3px_#0c0a10,6px_6px_0_#3a2d52] xl:text-[clamp(2.4rem,3.6vw,3.6rem)]"
+          >
+            <TextoLetras texto="Alejandro" activo={encendida || reduce} className="block" />
+            <TextoLetras texto="Nicolás" activo={encendida || reduce} className="block" />
           </h1>
-          <p className="mt-6 text-[1.25rem] font-semibold leading-snug text-accent-soft">{PERFIL.rol}</p>
-          <p className="mt-4 max-w-[46ch] text-[1.15rem] leading-relaxed text-[#d8d4ea]">
+          <p className="mt-8 text-[1.9rem] leading-tight text-accent-text">{PERFIL.rol}</p>
+          <p className="mt-4 max-w-[46ch] text-[1.55rem] leading-snug text-paper">
             Hago apps Android con Kotlin, backends con Java y Spring Boot y webs con React y TypeScript. Estudio segundo de DAM en Ilerna.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3">
             <a className="btn btn-accent" href="#proyectos">Ver proyectos</a>
             <a className="btn btn-line" href={PERFIL.cv} download>Descargar CV</a>
           </div>
@@ -122,13 +122,13 @@ export function Hero() {
 
         <div>
           <div
-            className="relative mx-auto h-[calc(var(--cw)*1.4+70px)] w-full max-w-[620px] [perspective:1400px]"
-            style={{ "--cw": "clamp(96px, 25vw, 184px)" } as CSSProperties}
+            className="relative mx-auto h-[calc(var(--cw)*1.4+80px)] w-full max-w-[660px] [perspective:1400px]"
+            style={{ "--cw": "clamp(100px, 25vw, 200px)" } as CSSProperties}
             role="group"
             aria-label="Proyectos destacados"
           >
             {MANO.map((p, i) => (
-              <CartaMano key={p.id} project={p} index={i} spread={spread} cursorX={cursorX} cursorY={cursorY} reduce={reduce} />
+              <CartaMano key={p.id} project={p} index={i} spread={spread} cursorX={cursorX} cursorY={cursorY} reduce={reduce} encendida={encendida} />
             ))}
           </div>
         </div>

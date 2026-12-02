@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Clases retro reutilizables (interfaz de máquina recreativa).
+   Los bordes de píxel se dibujan con box-shadow escalonado: cuatro sombras de 4 px
+   a cada lado dejan las esquinas "mordidas", como un marco de sprite.
+   ========================================================================== */
+@layer components {
+  /* ---- Marco de píxel con sombra dura. Color de borde y de sombra por variables ---- */
+  .px-marco {
+    --px-c: var(--color-accent);
+    --px-s: var(--color-shade);
+    background: var(--color-surface);
+    box-shadow:
+      0 -4px 0 0 var(--px-c),
+      0 4px 0 0 var(--px-c),
+      -4px 0 0 0 var(--px-c),
+      4px 0 0 0 var(--px-c),
+      8px 8px 0 0 var(--px-s);
+  }
+  /* Color de cada área de proyecto: cartucho de su propio color */
+  [data-palo="android"] { --px-c: var(--color-android); --px-s: #1f2a26; }
+  [data-palo="backend"] { --px-c: var(--color-backend); --px-s: #2e2514; }
+  [data-palo="web"] { --px-c: var(--color-web); --px-s: var(--color-shade); }
+  [data-palo="juegos"] { --px-c: var(--color-juegos); --px-s: #2e1d1d; }
+
+  /* Casilla hundida (inventario): borde oscuro arriba y claro abajo, como un hueco */
+  .casilla {
+    background: #0e0b14;
+    box-shadow:
+      inset 4px 4px 0 0 #07050b,
+      inset -4px -4px 0 0 var(--color-shade);
+  }
+
+  /* ---- Cartel de nivel: título de sección con borde de píxel y contorno ---- */
+  .cartel {
+    --px-c: var(--color-accent);
+    --px-s: var(--color-shade);
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.9rem 1.25rem;
+    background: var(--color-surface-2);
+    box-shadow:
+      0 -4px 0 0 var(--px-c),
+      0 4px 0 0 var(--px-c),
+      -4px 0 0 0 var(--px-c),
+      4px 0 0 0 var(--px-c),
+      8px 8px 0 0 var(--px-s);
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 3.6vw, 2.3rem);
+    line-height: 1.3;
+    text-shadow:
+      -3px 0 var(--color-ink), 3px 0 var(--color-ink), 0 -3px var(--color-ink), 0 3px var(--color-ink),
+      -3px -3px var(--color-ink), 3px -3px var(--color-ink), -3px 3px var(--color-ink), 3px 3px var(--color-ink),
+      6px 6px 0 #3a2d52;
+    overflow-wrap: anywhere;
+  }
+
+  /* Texto que aparece letra a letra, una sola vez (ver TextoLetras). Las letras se encienden de golpe, con steps */
+  .letras-espera .letra { opacity: 0; }
+  .letras-visto .letra {
+    animation: letra-on 1ms steps(1, end) both;
+    animation-delay: calc(var(--i) * 55ms);
+  }
+  @keyframes letra-on {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ---- Botones de arcade: pulsador con borde y sombra dura que se hunde en 2 pasos ---- */
+  .btn {
+    --b-bg: var(--color-highlight);
+    --b-fg: var(--color-ink);
+    --b-edge: var(--color-ink);
+    --b-sh: #6f5a30;
+    --d: 10px; /* profundidad visible de la sombra */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin-bottom: 6px;
+    padding: 0.75rem 1.1rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--b-bg);
+    color: var(--b-fg);
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    box-shadow:
+      0 -4px 0 0 var(--b-edge),
+      0 4px 0 0 var(--b-edge),
+      -4px 0 0 0 var(--b-edge),
+      4px 0 0 0 var(--b-edge),
+      0 var(--d) 0 0 var(--b-sh),
+      -4px var(--d) 0 0 var(--b-sh),
+      4px var(--d) 0 0 var(--b-sh);
+    transition: transform 90ms steps(2, end), box-shadow 90ms steps(2, end);
+  }
+  .btn:hover { --d: 7px; transform: translateY(3px); }
+  .btn:active { --d: 4px; transform: translateY(6px); }
+  .btn:focus-visible { outline-offset: 9px; }
+  .btn-accent { /* ocre: acción principal */ }
+  .btn-line { --b-bg: var(--color-surface); --b-fg: var(--color-accent-text); --b-edge: var(--color-accent); --b-sh: var(--color-shade); }
+  .btn-ink { --b-bg: var(--color-accent-text); --b-fg: var(--color-ink); --b-sh: #4a3d66; }
+  .btn-paper { --b-bg: var(--color-surface-2); --b-fg: var(--color-paper); --b-edge: var(--color-accent); --b-sh: #000; }
+  .btn-sm { padding: 0.5rem 0.85rem; font-size: 0.68rem; }
+
+  /* ---- Fichas de píxel: etiquetas de tecnología, estados y habilidades ---- */
+  .ficha {
+    --f-c: var(--color-accent);
+    display: inline-flex;
+    align-items: center;
+    margin: 3px;
+    padding: 0.2rem 0.6rem;
+    background: var(--color-surface-2);
+    box-shadow:
+      0 -3px 0 0 var(--f-c),
+      0 3px 0 0 var(--f-c),
+      -3px 0 0 0 var(--f-c),
+      3px 0 0 0 var(--f-c);
+    color: var(--color-paper);
+    font-family: var(--font-silkscreen), var(--font-display);
+    font-size: 0.9rem;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .ficha-morada { --f-c: var(--color-accent); color: var(--color-accent-text); }
+  .ficha-ocre { --f-c: var(--color-highlight); color: var(--color-highlight); }
+  .ficha-gris { --f-c: var(--color-muted); color: var(--color-muted); }
+
+  /* ---- Cursor de bloque (menú, enlaces): cuadrado ocre, oculto hasta que se señala ---- */
+  .cursor-b {
+    display: inline-block;
+    flex: none;
+    width: 0.65em;
+    height: 0.95em;
+    background: var(--color-highlight);
+    visibility: hidden;
+  }
+  .cursor-b-on { visibility: visible; }
+  .parpadeo { animation: parpadeo 1s steps(1, end) infinite; }
+  @keyframes parpadeo {
+    50% { opacity: 0; }
+  }
+  /* Parpadeo corto (estado «en curso» y «en desarrollo»): se detiene solo a los pocos segundos */
+  .parpadeo-corto { animation: parpadeo 1s steps(1, end) 4; }
+
+  /* ---- Elemento del menú de juego (cabecera) ---- */
+  .menu-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 0.7rem;
+    color: var(--color-muted);
+    font-family: var(--font-silkscreen), var(--font-display);
+    font-size: 1rem;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .menu-item:hover, .menu-item[aria-current] { color: var(--color-paper); }
+  .menu-item:hover .cursor-b { visibility: visible; }
+  .menu-item[aria-current] .cursor-b { visibility: visible; animation: parpadeo 1s steps(1, end) infinite; }
+
+  /* ---- Filas de menú (enlaces) ---- */
+  .fila-menu { border-bottom: 4px dotted rgb(124 106 154 / 0.45); }
+  .fila-menu:hover, .fila-menu:focus-within { background: rgb(124 106 154 / 0.12); }
+  .fila-menu:hover .cursor-b, .fila-menu:focus-within .cursor-b { visibility: visible; }
+
+  /* ---- Bandas de sección: bloques con un degradado muy tenue ---- */
+  .banda {
+    background: linear-gradient(180deg, #120e19, #19132a 50%, #120e19);
+    border-block: 4px solid var(--color-shade);
+  }
+  /* Pantalla final: degradado difuminado de morado a negro */
+  .fondo-final {
+    background: radial-gradient(ellipse at 50% 0%, #3a2d52, #18121f 55%, #0c0a10);
+    border-top: 4px solid var(--color-shade);
+  }
+
+  /* ---- Pista de progreso (trayectoria): casillas cuadradas unidas por un camino de bloques ---- */
+  .pista-camino {
+    background: repeating-linear-gradient(180deg, var(--color-shade) 0 8px, transparent 8px 12px);
+  }
+  .pista-relleno {
+    background: repeating-linear-gradient(180deg, var(--color-accent) 0 8px, transparent 8px 12px);
+  }
+}
+
+/* Con prefers-reduced-motion las letras se ven ya, el cursor no parpadea y los botones cambian sin transición */
+@media (prefers-reduced-motion: reduce) {
+  .letras-espera .letra { opacity: 1; }
+  .letras-visto .letra, .parpadeo, .parpadeo-corto, .menu-item[aria-current] .cursor-b { animation: none; }
+  .btn { transition: none; }
+}
+@media (forced-colors: active) {
+  .px-marco, .cartel, .btn, .ficha, .casilla { border: 2px solid CanvasText; box-shadow: none; }
+}

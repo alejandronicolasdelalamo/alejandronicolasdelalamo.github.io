@@ -1,3 +1,4 @@
+import { conBase } from "@/lib/ruta";
 // Todos los datos del portfolio viven aquí. Para añadir un proyecto, copia uno de PROYECTOS y cambia sus campos:
 // las tarjetas, la sección "Qué domino" y la lista de enlaces se actualizan solas.
 
@@ -55,9 +56,9 @@ export const PERFIL = {
   github: `https://github.com/${USUARIO}`,
   linkedin: "https://www.linkedin.com/in/alejandro-nicolas-del-alamo/",
   certificado4Geeks: "https://certificate.4geeks.com/f5d4e1b48e48de30a06580e04fce24cdd0f20010",
-  cv: "/CV_Alejandro_Nicolas_del_Alamo.pdf",
+  cv: conBase("/CV_Alejandro_Nicolas_del_Alamo.pdf"),
   // Ruta de tu foto dentro de public/. Con null se ve un hueco con tus iniciales.
-  foto: "/yo.webp" as string | null,
+  foto: conBase("/yo.webp") as string | null,
   fotoAlt: "Retrato de Alejandro Nicolás",
   // Tu historia, un párrafo por elemento. El primero se muestra más grande.
   historia: [
@@ -99,7 +100,7 @@ export const PROYECTOS: Proyecto[] = [
     visibilidad: "publico",
     repo: "onmi",
     demo: "https://onmi-z9vl.onrender.com/",
-    imagen: { src: "/projects/onmi-dark.webp", ancho: 1100, alto: 688, ajuste: "cover", posicion: "arriba" },
+    imagen: { src: conBase("/projects/onmi-dark.webp"), ancho: 1100, alto: 688, ajuste: "cover", posicion: "arriba" },
     fondo: "#1b2433",
     destacado: true,
   },
@@ -121,7 +122,7 @@ export const PROYECTOS: Proyecto[] = [
     // Copia con datos inventados y servidor simulado: no se conecta a la app de la familia
     demo: "https://alejandronicolasdelalamo.github.io/demo-compra/",
     textoDemo: "Probar la demo",
-    imagen: { src: "/projects/lista-compra.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/lista-compra.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     partes: [{ x: 0.02, y: 0.16, w: 0.38, h: 0.75 }, { x: 0.34, y: 0.11, w: 0.32, h: 0.74 }, { x: 0.61, y: 0.16, w: 0.37, h: 0.76 }],
     fondo: "#1d1a38",
     destacado: true,
@@ -141,7 +142,7 @@ export const PROYECTOS: Proyecto[] = [
     tecnologias: ["Java", "Spring Boot", "MySQL", "JavaScript", "HTML y CSS", "Kotlin", "Jetpack Compose", "Python", "Git y GitHub"],
     visibilidad: "local",
     repo: null,
-    imagen: { src: "/projects/devspace.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/devspace.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     partes: [{ x: 0.02, y: 0.59, w: 0.52, h: 0.39 }, { x: 0.55, y: 0.52, w: 0.44, h: 0.38 }, { x: 0.09, y: 0.03, w: 0.83, h: 0.57 }],
     fondo: "#1d1a38",
     destacado: true,
@@ -164,7 +165,7 @@ export const PROYECTOS: Proyecto[] = [
     // Copia sin cuenta ni datos personales; el juego real no se enlaza
     demo: "https://alejandronicolasdelalamo.github.io/demo-sopa/",
     textoDemo: "Probar la demo",
-    imagen: { src: "/projects/sopaventura.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/sopaventura.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     partes: [{ x: 0.06, y: 0.13, w: 0.34, h: 0.7 }, { x: 0.35, y: 0.11, w: 0.31, h: 0.69 }, { x: 0.62, y: 0.13, w: 0.33, h: 0.7 }],
     fondo: "#1d1a38",
     destacado: true,
@@ -184,7 +185,7 @@ export const PROYECTOS: Proyecto[] = [
     tecnologias: ["Lua", "LÖVE2D"],
     visibilidad: "local",
     repo: null,
-    imagen: { src: "/projects/barajados.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/barajados.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     estilo: "cartas",
     partes: [{ x: 0.02, y: 0.59, w: 0.52, h: 0.38 }, { x: 0.55, y: 0.47, w: 0.42, h: 0.37 }, { x: 0.1, y: 0.07, w: 0.8, h: 0.6 }],
     fondo: "#1d1a38",
@@ -207,7 +208,7 @@ export const PROYECTOS: Proyecto[] = [
     repo: "21-de-septiembre",
     rutaCodigo: "tree/main/demo",
     demo: "https://alejandronicolasdelalamo.github.io/21-de-septiembre/demo/",
-    imagen: { src: "/projects/girasol-galaxia.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/girasol-galaxia.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     fondo: "#120b3a",
     destacado: false,
   },
@@ -227,7 +228,7 @@ export const PROYECTOS: Proyecto[] = [
     visibilidad: "publico",
     repo: "Para-Ti-Mi-Amor",
     demo: "https://alejandronicolasdelalamo.github.io/Para-Ti-Mi-Amor/",
-    imagen: { src: "/projects/arbol-corazones.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/arbol-corazones.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     fondo: "#2a0f22",
     destacado: false,
   },
@@ -246,7 +247,7 @@ export const PROYECTOS: Proyecto[] = [
     tecnologias: ["Kotlin", "Jetpack Compose", "Material 3", "Git y GitHub"],
     visibilidad: "publico",
     repo: "Login_compose",
-    imagen: { src: "/projects/login-compose.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    imagen: { src: conBase("/projects/login-compose.webp"), ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     partes: [{ x: 0.01, y: 0.16, w: 0.5, h: 0.62 }, { x: 0.5, y: 0.12, w: 0.48, h: 0.72 }],
     fondo: "#1d1a38",
     destacado: false,
@@ -265,7 +266,7 @@ export const PROYECTOS: Proyecto[] = [
     tecnologias: ["Kotlin", "Jetpack Compose", "Material 3", "Figma", "Git y GitHub"],
     visibilidad: "publico",
     repo: "3DS",
-    imagen: { src: "/projects/3ds.webp", ancho: 801, alto: 756, ajuste: "contain", posicion: "centro" },
+    imagen: { src: conBase("/projects/3ds.webp"), ancho: 801, alto: 756, ajuste: "contain", posicion: "centro" },
     fondo: "#1c1c1e",
     destacado: false,
   },

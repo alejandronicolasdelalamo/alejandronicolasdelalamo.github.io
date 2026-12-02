@@ -125,7 +125,7 @@ function Red({ href, etiqueta, children }: { href: string; etiqueta: string; chi
       aria-label={etiqueta}
       target={externo ? "_blank" : undefined}
       rel={externo ? "noopener noreferrer" : undefined}
-      className="grid size-12 place-items-center rounded-full bg-[#141417] text-white ring-1 ring-white/10 transition-colors hover:bg-accent hover:text-ink"
+      className="grid size-9 place-items-center rounded-full bg-[#141417] text-white ring-1 ring-white/10 transition-colors hover:bg-accent hover:text-ink"
     >
       {children}
     </a>
@@ -229,11 +229,11 @@ export function Badge() {
           <span aria-hidden="true" className="absolute left-1/2 top-[5.5%] h-2.5 w-[40%] -translate-x-1/2 rounded-full bg-white" />
           <span aria-hidden="true" className="absolute left-1/2 top-[3.2%] size-6 -translate-x-1/2 rounded-full bg-white" />
 
-          <div className="relative flex h-full flex-col items-center px-[9%] pb-[7%] pt-[17%] text-center">
+          <div className="relative flex h-full flex-col items-center px-[9%] pb-[5%] pt-[15%] text-center">
             <p className="text-[1.6rem] font-semibold leading-tight tracking-[-0.02em] [text-shadow:0_2px_12px_rgb(0_0_0/0.9)]">{PERFIL.nombre}</p>
             <p className="mt-1 text-[0.9rem] text-white/65 [text-shadow:0_2px_10px_rgb(0_0_0/0.9)]">Desarrollador multiplataforma</p>
 
-            <div className="relative mt-[7%] aspect-square w-[66%] overflow-hidden rounded-[22px] border-[5px] border-[#8b8b90] bg-surface-2">
+            <div className="relative mt-[5%] aspect-square w-[80%] overflow-hidden rounded-[22px] border-[5px] border-[#8b8b90] bg-surface-2">
               {PERFIL.foto && (
                 <Image
                   src={PERFIL.foto}
@@ -246,15 +246,15 @@ export function Badge() {
               )}
             </div>
 
-            <div className="mt-auto flex items-center gap-4">
+            <div className="mt-auto flex items-center gap-3">
               <Red href={PERFIL.github} etiqueta="GitHub">
-                <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true"><path d={ICONOS.github} /></svg>
+                <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d={ICONOS.github} /></svg>
               </Red>
               <Red href={PERFIL.linkedin} etiqueta="LinkedIn">
-                <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true"><path d={ICONOS.linkedin} /></svg>
+                <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d={ICONOS.linkedin} /></svg>
               </Red>
               <Red href={`mailto:${PERFIL.email}`} etiqueta="Enviar un correo">
-                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <path d="m3 7 9 6 9-6" />
                 </svg>
@@ -265,7 +265,7 @@ export function Badge() {
         </motion.div>
       </motion.div>
 
-      {!reduce && <p className="mt-4 text-center text-[0.85rem] font-medium text-ink/60">Arrastra la tarjeta</p>}
+      {!reduce && <p className="mt-4 text-center text-[1.3rem] text-muted">Arrastra la tarjeta</p>}
     </div>
   );
 }

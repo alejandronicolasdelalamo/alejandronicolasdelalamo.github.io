@@ -23,7 +23,7 @@ function Copiar({ texto }: { texto: string }) {
       type="button"
       onClick={copiar}
       aria-label={`Copiar ${texto}`}
-      className="min-h-11 min-w-[5.5rem] rounded-md border border-line px-3 text-[0.9rem] font-semibold transition-colors hover:border-accent-soft hover:text-accent-soft"
+      className="btn btn-line btn-sm min-w-[7rem] justify-self-start"
     >
       <span aria-live="polite">{copiado ? "Copiado" : "Copiar"}</span>
     </button>
@@ -40,22 +40,25 @@ interface FilaProps {
 /** Una fila: nombre, la URL completa (o el motivo por el que no hay) y un botón para copiarla. */
 function Fila({ nombre, detalle, url, nota }: FilaProps) {
   return (
-    <li className="grid items-center gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]">
-      <span className="font-semibold">
-        {nombre}
-        {detalle && <span className="mt-0.5 block text-[0.82rem] font-normal text-muted">{detalle}</span>}
+    <li className="fila-menu grid items-center gap-x-6 gap-y-1 px-2 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]">
+      <span className="flex items-start gap-3 text-[1.65rem] leading-tight text-paper">
+        <span aria-hidden="true" className="cursor-b mt-[0.15em]" />
+        <span>
+          {nombre}
+          {detalle && <span className="mt-0.5 block text-[1.15rem] text-muted">{detalle}</span>}
+        </span>
       </span>
       {url ? (
         <a
           href={url}
           target={url.startsWith("/") ? undefined : "_blank"}
           rel="noopener noreferrer"
-          className="min-w-0 break-all text-[0.95rem] text-accent-soft underline-offset-4 hover:underline"
+          className="min-w-0 break-all text-[1.4rem] text-accent-text underline decoration-2 underline-offset-4 hover:text-paper"
         >
           {quitarProtocolo(url)}
         </a>
       ) : (
-        <span className="text-[0.95rem] text-muted">{nota}</span>
+        <span className="text-[1.4rem] text-muted">{nota}</span>
       )}
       {url ? <Copiar texto={url} /> : <span className="hidden sm:block" />}
     </li>
@@ -65,8 +68,8 @@ function Fila({ nombre, detalle, url, nota }: FilaProps) {
 function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 text-[1.05rem] font-bold text-accent-soft">{titulo}</h3>
-      <ul className="border-t border-line">{children}</ul>
+      <h3 className="mb-4 font-display text-[1.05rem] leading-snug text-paper">{titulo}</h3>
+      <ul className="border-t-4 border-dotted border-accent/45">{children}</ul>
     </div>
   );
 }
@@ -79,7 +82,7 @@ const SIN_URL: Record<Visibilidad, string> = {
 
 export function Links() {
   return (
-    <div className="grid gap-12">
+    <div className="grid gap-14">
       <Grupo titulo="Apps en línea">
         {PROYECTOS.filter((p) => p.demo).map((p) => (
           <Fila key={p.id} nombre={p.titulo} url={p.demo!} />
@@ -101,10 +104,13 @@ export function Links() {
         <Fila nombre="GitHub" url={PERFIL.github} />
         <Fila nombre="LinkedIn" url={PERFIL.linkedin} />
         <Fila nombre="Certificado Full Stack" detalle="4Geeks Academy" url={PERFIL.certificado4Geeks} />
-        <li className="grid items-center gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]">
-          <span className="font-semibold">Currículum</span>
-          <span className="text-[0.95rem] text-muted">PDF de una página</span>
-          <a className="btn btn-accent btn-sm" href={PERFIL.cv} download>
+        <li className="fila-menu grid items-center gap-x-6 gap-y-1 px-2 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]">
+          <span className="flex items-start gap-3 text-[1.65rem] leading-tight text-paper">
+            <span aria-hidden="true" className="cursor-b mt-[0.15em]" />
+            Currículum
+          </span>
+          <span className="text-[1.4rem] text-muted">PDF de una página</span>
+          <a className="btn btn-accent btn-sm justify-self-start" href={PERFIL.cv} download>
             Descargar
           </a>
         </li>
