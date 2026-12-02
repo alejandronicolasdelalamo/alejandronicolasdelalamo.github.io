@@ -5,7 +5,7 @@ import "./globals.css";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { SuitDefs } from "@/components/suit";
 import { PERFIL, SITIO } from "@/data/portfolio";
-import { BASE } from "@/lib/ruta";
+import { BASE, SIN_INTRO } from "@/lib/ruta";
 
 // Fuentes alojadas por Next: sin parpadeo ni saltos de layout.
 const pressStart = Press_Start_2P({ subsets: ["latin"], variable: "--font-press", weight: "400", display: "swap" }); // títulos
@@ -50,7 +50,9 @@ const PERSONA = {
 
 // Se ejecuta antes del primer pintado: decide si se enseña la intro (data-intro="dentro") o se salta ("fuera")
 // cuando hay hash en la URL o la persona prefiere menos movimiento. En cualquier otro caso la intro sale siempre.
-const SCRIPT_INTRO = `(function(){var d=document.documentElement,f=false;try{f=location.hash.length>1}catch(e){}try{f=f||matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}d.dataset.intro=f?"fuera":"dentro"})()`;
+const SCRIPT_INTRO = SIN_INTRO
+  ? `document.documentElement.dataset.intro="fuera"`
+  : `(function(){var d=document.documentElement,f=false;try{f=location.hash.length>1}catch(e){}try{f=f||matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}d.dataset.intro=f?"fuera":"dentro"})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

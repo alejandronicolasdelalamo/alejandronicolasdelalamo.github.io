@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SIN_INTRO } from "@/lib/ruta";
 import { bloquearScroll, irArriba, liberarScroll } from "../smooth-scroll";
 
 /** "intro": el overlay del salón recreativo está encima. "portfolio": la página ya se puede usar. */
@@ -26,14 +27,15 @@ interface IntroValor {
 const IntroContexto = createContext<IntroValor | null>(null);
 
 export function IntroProvider({ children }: { children: ReactNode }) {
-  const [fase, setFase] = useState<FasePagina>("intro");
-  const [listo, setListo] = useState(false);
-  const [encendida, setEncendida] = useState(false);
+  const [fase, setFase] = useState<FasePagina>(SIN_INTRO ? "portfolio" : "intro");
+  const [listo, setListo] = useState(SIN_INTRO);
+  const [encendida, setEncendida] = useState(SIN_INTRO);
   const [inicio, setInicio] = useState<InicioSala>("fachada");
   const enfocarTitulo = useRef(false);
 
   // Tras hidratar: el script del <head> ya decidió (hash o movimiento reducido) y lo dejó en data-intro.
   useEffect(() => {
+    if (SIN_INTRO) return;
     const cuadro = requestAnimationFrame(() => {
       const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (document.documentElement.dataset.intro === "fuera" || reducido) {

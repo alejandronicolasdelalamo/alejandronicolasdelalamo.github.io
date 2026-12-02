@@ -17,6 +17,9 @@ if (remoto === "origin" && leer("git branch --show-current") !== "master") {
 }
 const out = path.resolve("out");
 
+// El sitio principal es el portfolio sin intro; la copia con intro 3D la publica deploy-arcade.mjs
+if (remoto === "origin") process.env.NEXT_PUBLIC_SIN_INTRO = "1";
+
 console.log("Compilando…");
 ejecutar("npm run build");
 if (!existsSync(out)) throw new Error("No se generó la carpeta out/.");

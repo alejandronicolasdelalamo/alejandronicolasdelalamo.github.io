@@ -1,4 +1,5 @@
 import { ArcadeIntro, VolverASala } from "@/components/arcade/arcade-intro";
+import { SIN_INTRO } from "@/lib/ruta";
 import { IntroProvider } from "@/components/arcade/intro-context";
 import { Contact } from "@/components/contact";
 import { CrtFrame } from "@/components/crt-frame";
@@ -25,7 +26,7 @@ export default function Home() {
   return (
     <IntroProvider>
       {/* Overlay de la intro: primero en el DOM para que el Tab llegue antes a «Saltar la intro» */}
-      <ArcadeIntro />
+      {!SIN_INTRO && <ArcadeIntro />}
       <CrtFrame />
       {/* #pagina queda inert mientras dura la intro: el script de debajo lo marca antes de hidratar, de ahí suppressHydrationWarning */}
       <div id="pagina" suppressHydrationWarning>
@@ -79,7 +80,7 @@ export default function Home() {
                 GitHub
               </a>
             </span>
-            <VolverASala />
+            {!SIN_INTRO && <VolverASala />}
           </div>
         </footer>
       </div>
