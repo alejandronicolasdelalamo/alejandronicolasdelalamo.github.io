@@ -23,6 +23,9 @@ export interface Proyecto {
   demo?: string; // dirección donde se puede usar la app en línea
   textoDemo?: string; // texto del botón de la demo (por defecto, "Abrir la app")
   imagen: { src: string; ancho: number; alto: number; ajuste: "cover" | "contain"; posicion: "arriba" | "centro" } | null;
+  // Si la imagen junta varias capturas, el recuadro de cada una (x, y, ancho y alto, de 0 a 1 sobre la imagen).
+  // Al apuntar con el ratón a una, esa captura salta en grande. Se comprueban en este orden.
+  partes?: { x: number; y: number; w: number; h: number }[];
   fondo: string; // color de fondo del hueco de la imagen
   destacado: boolean; // sale en el abanico de la portada
   estilo?: "cartas"; // solo Barajados, que es un juego de cartas: lleva los palos como adorno
@@ -58,7 +61,7 @@ export const PERFIL = {
   fotoAlt: "Retrato de Alejandro Nicolás",
   // Tu historia, un párrafo por elemento. El primero se muestra más grande.
   historia: [
-    "Soy desarrollador multiplataforma en formación. Me gusta construir aplicaciones completas, del backend a la interfaz, y cuidar que funcionen bien y se vean bien.",
+    "Soy desarrollador multiplataforma en formación. Me gusta construir aplicaciones completas, del backend a la interfaz.",
     "Empecé en 2024 con el bootcamp Full Stack de 4Geeks Academy mientras terminaba el Bachillerato de Ciencias. Entre 2025 y 2026 compaginé los estudios con un trabajo en tienda, en Supeco/Carrefour y Grupo Dia, donde aprendí a organizarme y a responder cuando hay prisa.",
     "Ahora curso segundo de DAM en Ilerna y aprendo construyendo proyectos de verdad. Fuera del código me encontrarás en el gimnasio o jugando al fútbol y al baloncesto.",
   ],
@@ -67,7 +70,6 @@ export const PERFIL = {
     { etiqueta: "Ubicación", valor: "Madrid" },
     { etiqueta: "Estudios", valor: "2.º de DAM en Ilerna" },
     { etiqueta: "Idiomas", valor: "Español nativo, inglés avanzado" },
-    { etiqueta: "Disponibilidad", valor: "Prácticas desde la primavera de 2027" },
   ],
   habilidades: ["Resolución de problemas", "Trabajo en equipo", "Aprendizaje rápido", "Comunicación", "Adaptabilidad"],
 } as const;
@@ -120,6 +122,7 @@ export const PROYECTOS: Proyecto[] = [
     demo: "https://alejandronicolasdelalamo.github.io/demo-compra/",
     textoDemo: "Probar la demo",
     imagen: { src: "/projects/lista-compra.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    partes: [{ x: 0.02, y: 0.16, w: 0.38, h: 0.75 }, { x: 0.34, y: 0.11, w: 0.32, h: 0.74 }, { x: 0.61, y: 0.16, w: 0.37, h: 0.76 }],
     fondo: "#1d1a38",
     destacado: true,
   },
@@ -139,6 +142,7 @@ export const PROYECTOS: Proyecto[] = [
     visibilidad: "local",
     repo: null,
     imagen: { src: "/projects/devspace.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    partes: [{ x: 0.02, y: 0.59, w: 0.52, h: 0.39 }, { x: 0.55, y: 0.52, w: 0.44, h: 0.38 }, { x: 0.09, y: 0.03, w: 0.83, h: 0.57 }],
     fondo: "#1d1a38",
     destacado: true,
   },
@@ -152,7 +156,7 @@ export const PROYECTOS: Proyecto[] = [
     logros: [
       "Se instala como app y funciona sin conexión, con sincronización en Supabase",
       "Arte y sonido generados por código, sin archivos con copyright",
-      "64 tests con Vitest y pruebas en navegador con Puppeteer",
+      "76 tests con Vitest y pruebas en navegador con Puppeteer",
     ],
     tecnologias: ["TypeScript", "PWA", "Supabase", "PostgreSQL", "Vitest", "Python", "Git y GitHub"],
     visibilidad: "privado",
@@ -161,6 +165,7 @@ export const PROYECTOS: Proyecto[] = [
     demo: "https://alejandronicolasdelalamo.github.io/demo-sopa/",
     textoDemo: "Probar la demo",
     imagen: { src: "/projects/sopaventura.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    partes: [{ x: 0.06, y: 0.13, w: 0.34, h: 0.7 }, { x: 0.35, y: 0.11, w: 0.31, h: 0.69 }, { x: 0.62, y: 0.13, w: 0.33, h: 0.7 }],
     fondo: "#1d1a38",
     destacado: true,
   },
@@ -181,6 +186,7 @@ export const PROYECTOS: Proyecto[] = [
     repo: null,
     imagen: { src: "/projects/barajados.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
     estilo: "cartas",
+    partes: [{ x: 0.02, y: 0.59, w: 0.52, h: 0.38 }, { x: 0.55, y: 0.47, w: 0.42, h: 0.37 }, { x: 0.1, y: 0.07, w: 0.8, h: 0.6 }],
     fondo: "#1d1a38",
     destacado: true,
   },
@@ -241,6 +247,7 @@ export const PROYECTOS: Proyecto[] = [
     visibilidad: "publico",
     repo: "Login_compose",
     imagen: { src: "/projects/login-compose.webp", ancho: 1000, alto: 880, ajuste: "cover", posicion: "centro" },
+    partes: [{ x: 0.01, y: 0.16, w: 0.5, h: 0.62 }, { x: 0.5, y: 0.12, w: 0.48, h: 0.72 }],
     fondo: "#1d1a38",
     destacado: false,
   },
@@ -277,7 +284,7 @@ export type EstadoTray = "hecho" | "ahora" | "luego";
 export const ESTADOS_TRAY: Record<EstadoTray, string> = { hecho: "Hecho", ahora: "En curso", luego: "Próximo" };
 
 // Fechas tomadas de mi CV.
-export const TRAYECTORIA: { estado: EstadoTray; fecha: string; titulo: string; lugar: string; texto: string }[] = [
+export const TRAYECTORIA: { estado: EstadoTray; fecha: string; titulo: string; lugar: string; texto?: string }[] = [
   {
     estado: "luego",
     fecha: "Primavera de 2027",
@@ -318,6 +325,5 @@ export const TRAYECTORIA: { estado: EstadoTray; fecha: string; titulo: string; l
     fecha: "2023 a 2025",
     titulo: "Bachillerato de Ciencias",
     lugar: "IES Rey Pastor",
-    texto: "Rama de ciencias.",
   },
 ];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PALOS, PERFIL, PROYECTOS, urlCodigo, type Visibilidad } from "@/data/portfolio";
+import { PERFIL, PROYECTOS, urlCodigo, type Visibilidad } from "@/data/portfolio";
 
 const quitarProtocolo = (url: string) => url.replace(/^https?:\/\//, "");
 
@@ -82,7 +82,7 @@ export function Links() {
     <div className="grid gap-12">
       <Grupo titulo="Apps en línea">
         {PROYECTOS.filter((p) => p.demo).map((p) => (
-          <Fila key={p.id} nombre={p.titulo} detalle={PALOS[p.palo].nombre} url={p.demo!} />
+          <Fila key={p.id} nombre={p.titulo} url={p.demo!} />
         ))}
       </Grupo>
 
@@ -91,7 +91,6 @@ export function Links() {
           <Fila
             key={p.id}
             nombre={p.titulo}
-            detalle={PALOS[p.palo].nombre}
             url={urlCodigo(p)}
             nota={SIN_URL[p.visibilidad]}
           />
@@ -99,7 +98,7 @@ export function Links() {
       </Grupo>
 
       <Grupo titulo="Perfiles, CV y certificado">
-        <Fila nombre="GitHub" detalle="Todos mis repositorios" url={PERFIL.github} />
+        <Fila nombre="GitHub" url={PERFIL.github} />
         <Fila nombre="LinkedIn" url={PERFIL.linkedin} />
         <Fila nombre="Certificado Full Stack" detalle="4Geeks Academy" url={PERFIL.certificado4Geeks} />
         <li className="grid items-center gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]">

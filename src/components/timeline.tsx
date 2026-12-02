@@ -37,7 +37,7 @@ export function Timeline() {
           </p>
           <h3 className="text-[1.25rem] font-bold leading-tight">{t.titulo}</h3>
           <p className="mt-0.5 font-semibold text-muted">{t.lugar}</p>
-          <p className="mt-2 max-w-[56ch] text-[#dcd8ee]">{t.texto}</p>
+          {t.texto && <p className="mt-2 max-w-[56ch] text-[#dcd8ee]">{t.texto}</p>}
         </li>
       ))}
     </ol>

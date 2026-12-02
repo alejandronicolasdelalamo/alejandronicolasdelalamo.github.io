@@ -97,13 +97,6 @@ export function Hero() {
     >
       <div className="mx-auto grid w-full max-w-[1180px] items-center gap-12 px-4 sm:px-8 xl:grid-cols-[minmax(0,1fr)_620px]">
         <motion.div style={{ y: textoY }}>
-          <p className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-surface/70 px-3.5 py-1.5 text-[0.9rem] font-semibold text-paper">
-            <span className="relative flex size-2.5" aria-hidden="true">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#22c55e] opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-[#22c55e]" />
-            </span>
-            Busco prácticas en Madrid o en remoto
-          </p>
           <h1 className="font-display text-[clamp(2.2rem,11vw,5.4rem)] font-extrabold leading-[0.9] tracking-[-0.04em] xl:text-[clamp(3.2rem,4.4vw,5rem)]">
             {["Alejandro", "Nicolás"].map((palabra, i) => (
               <motion.span
@@ -138,7 +131,6 @@ export function Hero() {
               <CartaMano key={p.id} project={p} index={i} spread={spread} cursorX={cursorX} cursorY={cursorY} reduce={reduce} />
             ))}
           </div>
-          <p className="mt-4 text-center text-[0.9rem] text-muted">Pulsa un proyecto para verlo de cerca</p>
         </div>
       </div>
     </section>

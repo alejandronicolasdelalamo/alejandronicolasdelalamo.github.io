@@ -33,18 +33,14 @@ export default function Home() {
 
         <section id="trayectoria" aria-labelledby="t-tray" className={`${SECCION} ${BANDA}`}>
           <div className={CONTENEDOR}>
-            <SectionHead id="t-tray" title="Trayectoria">
-              De lo más reciente a lo más antiguo, con las fechas de mi CV.
-            </SectionHead>
+            <SectionHead id="t-tray" title="Trayectoria" />
             <Timeline />
           </div>
         </section>
 
         <section id="dominio" aria-labelledby="t-dominio" className={SECCION}>
           <div className={CONTENEDOR}>
-            <SectionHead id="t-dominio" title="Qué domino">
-              Tecnologías que he usado en proyectos reales, con el proyecto donde se puede ver cada una.
-            </SectionHead>
+            <SectionHead id="t-dominio" title="Qué domino" />
             <Skills />
             <SoftSkills />
           </div>
@@ -52,9 +48,7 @@ export default function Home() {
 
         <section id="enlaces" aria-labelledby="t-enlaces" className={`${SECCION} ${BANDA}`}>
           <div className={CONTENEDOR}>
-            <SectionHead id="t-enlaces" title="Enlaces">
-              Las direcciones de mis proyectos y perfiles, con un botón para copiarlas.
-            </SectionHead>
+            <SectionHead id="t-enlaces" title="Enlaces" />
             <Links />
           </div>
         </section>

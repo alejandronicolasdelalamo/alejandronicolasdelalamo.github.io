@@ -43,12 +43,54 @@ function ZonaImagen({ project, onAbrir }: { project: Proyecto; onAbrir: () => vo
   const origenX = useSpring(x, { stiffness: 150, damping: 24 });
   const origenY = useSpring(y, { stiffness: 150, damping: 24 });
   const escala = useSpring(1, { stiffness: 140, damping: 22 });
+  // Imágenes que juntan varias capturas: cuál está señalada y de qué tamaño es la zona.
+  const partes = project.imagen && project.partes?.length ? project.partes : null;
+  const [parte, setParte] = useState<number | null>(null);
+  const [caja, setCaja] = useState({ w: 0, h: 0 });
+
+  /** Qué captura hay bajo el cursor: la primera cuyo recuadro lo contiene o, si no hay ninguna, la más cercana. */
+  function parteBajo(e: PointerEvent<HTMLButtonElement>): number | null {
+    if (!partes || !project.imagen) return null;
+    const r = e.currentTarget.getBoundingClientRect();
+    const { ancho, alto } = project.imagen;
+    const s = Math.max(r.width / ancho, r.height / alto); // la imagen se recorta como "cover"
+    const fx = (e.clientX - r.left - (r.width - ancho * s) / 2) / (ancho * s);
+    const fy = (e.clientY - r.top - (r.height - alto * s) / 2) / (alto * s);
+    let mejor = 0;
+    let distancia = Infinity;
+    for (let i = 0; i < partes.length; i++) {
+      const p = partes[i];
+      if (fx >= p.x && fx <= p.x + p.w && fy >= p.y && fy <= p.y + p.h) return i;
+      const d = Math.abs(fx - (p.x + p.w / 2)) + Math.abs(fy - (p.y + p.h / 2));
+      if (d < distancia) {
+        distancia = d;
+        mejor = i;
+      }
+    }
+    return mejor;
+  }
 
   function alMover(e: PointerEvent<HTMLButtonElement>) {
     if (reduce || e.pointerType !== "mouse") return;
+    if (partes) {
+      const r = e.currentTarget.getBoundingClientRect();
+      setCaja({ w: r.width, h: r.height });
+      setParte(parteBajo(e));
+      return;
+    }
     const r = e.currentTarget.getBoundingClientRect();
     x.set((e.clientX - r.left) / r.width);
     y.set((e.clientY - r.top) / r.height);
+  }
+
+  // Tamaño de la captura que salta: cabe entera en el 92 % de la zona.
+  let salto: { p: NonNullable<Proyecto["partes"]>[number]; ancho: number; alto: number; k: number } | null = null;
+  if (partes && project.imagen && parte !== null && caja.w > 0) {
+    const p = partes[parte];
+    const cw = p.w * project.imagen.ancho;
+    const ch = p.h * project.imagen.alto;
+    const k = Math.min((caja.w * 0.92) / cw, (caja.h * 0.92) / ch);
+    salto = { p, ancho: cw * k, alto: ch * k, k };
   }
 
   return (
@@ -58,8 +100,11 @@ function ZonaImagen({ project, onAbrir }: { project: Proyecto; onAbrir: () => vo
       aria-label={`Ver la captura de ${project.titulo} en grande`}
       className="relative h-[30%] shrink-0 cursor-zoom-in overflow-hidden border-b border-ink/10 lg:h-auto lg:w-[56%] lg:border-b-0 lg:border-r"
       style={{ background: project.fondo }}
-      onPointerEnter={(e) => e.pointerType === "mouse" && !reduce && escala.set(ESCALA_ZOOM)}
-      onPointerLeave={() => escala.set(1)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && !reduce && !partes && escala.set(ESCALA_ZOOM)}
+      onPointerLeave={() => {
+        escala.set(1);
+        setParte(null);
+      }}
       onPointerMove={alMover}
     >
       <motion.div className="absolute inset-0" style={{ scale: escala, originX: origenX, originY: origenY }}>
@@ -76,6 +121,35 @@ function ZonaImagen({ project, onAbrir }: { project: Proyecto; onAbrir: () => vo
           <SinImagen project={project} />
         )}
       </motion.div>
+      {salto && project.imagen && (
+        <>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/45" />
+          <motion.span
+            key={parte}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 overflow-hidden rounded-lg shadow-[0_24px_60px_-10px_rgb(0_0_0/0.85)] ring-1 ring-white/25"
+            style={{ width: salto.ancho, height: salto.alto, marginLeft: -salto.ancho / 2, marginTop: -salto.alto / 2, background: project.fondo }}
+            initial={{ scale: 0.82, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 380, damping: 24 }}
+          >
+            <Image
+              src={project.imagen.src}
+              alt=""
+              width={project.imagen.ancho}
+              height={project.imagen.alto}
+              sizes="800px"
+              className="absolute max-w-none"
+              style={{
+                width: project.imagen.ancho * salto.k,
+                height: project.imagen.alto * salto.k,
+                left: -salto.p.x * project.imagen.ancho * salto.k,
+                top: -salto.p.y * project.imagen.alto * salto.k,
+              }}
+            />
+          </motion.span>
+        </>
+      )}
     </button>
   );
 }
@@ -243,7 +317,6 @@ export function Projects() {
           <h2 id="t-proyectos" className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-extrabold leading-none tracking-[-0.02em]">
             Proyectos
           </h2>
-          <p className="max-w-[46ch] text-muted">Ordenados de más completo a más sencillo. Pulsa una imagen para verla en grande.</p>
         </div>
         <ul className="mt-7 flex flex-wrap gap-2">
           {PROYECTOS.map((p) => (

@@ -30,12 +30,9 @@ export function Contact() {
         </div>
 
         <div className="lg:order-1 lg:pt-2">
-          <h2 id="t-contacto" className="max-w-[18ch] font-display text-[clamp(1.9rem,6.4vw,3.6rem)] font-extrabold leading-[1.02] tracking-[-0.02em] lg:text-[clamp(2.2rem,min(4.5vw,6.4svh),3.6rem)]">
-            Busco mis primeras prácticas como desarrollador en Madrid o en remoto.
+          <h2 id="t-contacto" className="max-w-[20ch] font-display text-[clamp(1.9rem,6.4vw,3.6rem)] font-extrabold leading-[1.02] tracking-[-0.02em] lg:text-[clamp(2.2rem,min(4.5vw,6.4svh),3.6rem)]">
+            Si tienes una vacante o una duda sobre mis proyectos, escríbeme.
           </h2>
-          <p className="mt-5 max-w-[46ch] text-[1.15rem] leading-relaxed">
-            Si tienes una vacante, un proyecto o una duda sobre alguno de los que ves aquí, escríbeme.
-          </p>
           <a
             href={`mailto:${PERFIL.email}`}
             className="mt-8 inline-block max-w-full text-[clamp(1.1rem,4.4vw,1.9rem)] lg:text-[clamp(1.1rem,2.3vw,1.9rem)] font-bold leading-tight tracking-[-0.01em] text-ink underline decoration-[3px] underline-offset-[6px] [overflow-wrap:anywhere] transition-[text-decoration-color] hover:decoration-accent-deep"
